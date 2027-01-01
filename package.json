@@ -27,6 +27,7 @@
     "lintfix": "eslint nodes credentials package.json --fix",
     "test": "npm run build && node --test \"test/**/*.test.js\"",
     "check:package": "npm run build && node scripts/check-package.js",
+    "check:release": "node scripts/release.js",
     "prepublishOnly": "npm run lint && npm test"
   },
   "files": [

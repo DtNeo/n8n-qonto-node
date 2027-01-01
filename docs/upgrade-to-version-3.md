@@ -1,6 +1,6 @@
 # Upgrade to version 3
 
-Existing workflows keep version 2 of the Qonto node when you update the package. Version 2 only receives fixes, which the [changelog](../README.md#changelog) lists. New nodes use version 3. You can use both versions in one workflow and replace the nodes one at a time.
+Existing workflows keep version 2 of the Qonto node when you update the package. Version 2 only receives fixes, which the [changelog](../CHANGELOG.md) lists. New nodes use version 3. You can use both versions in one workflow and replace the nodes one at a time.
 
 n8n cannot convert a node by itself, because names, fields and results are different.
 
