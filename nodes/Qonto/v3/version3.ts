@@ -8,12 +8,13 @@ import { INodeProperties, INodePropertyCollection } from 'n8n-workflow';
 export function toVersion3(field: INodeProperties): INodeProperties {
 	if (field.name === 'duplicateCheck') return { ...field, default: 'off' };
 	if (field.type === 'resourceLocator') {
-		const { modes: _modes, ...common } = field;
+		const { modes, ...common } = field;
 		return {
 			...common,
 			displayName: `${field.displayName} ID`,
 			type: 'string',
 			default: '',
+			placeholder: modes?.find(({ name }) => name === 'id')?.placeholder,
 			description: `The UUID of the ${field.displayName.toLowerCase()}`,
 		};
 	}

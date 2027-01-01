@@ -20,7 +20,7 @@ export const withoutLockedOperations = (resources: Resource[]): Resource[] =>
  * Whether an agent runs the node. n8n adds "Tool" to the type of a node that it uses as a tool.
  * Agents and MCP servers without a workflow also have their own execution mode.
  */
-const isRunByAgent = (context: IExecuteFunctions): boolean =>
+export const isRunByAgent = (context: IExecuteFunctions): boolean =>
 	context.getNode().type.endsWith('Tool') || context.getMode() === 'internal';
 
 /** The editor does not offer these operations, but a workflow can also be edited as text. */
@@ -28,6 +28,15 @@ export function stopIfLocked(this: IExecuteFunctions, operation: Operation): voi
 	if (!operation.isLockedForAgents || !isRunByAgent(this)) return;
 	throw new NodeOperationError(this.getNode(), `AI agents cannot use the operation "${operation.action}"`, {
 		description:
-			'It moves money or makes that possible. Use "Request > Create Transfer Request" to prepare a transfer that a person approves in the Qonto app.',
+			'It moves money or makes that possible. To send money, use "Request > Create Transfer Request", which prepares a transfer that a person approves in the Qonto app.',
+	});
+}
+
+/** An invoice with a mandate makes Qonto collect the money, so an agent must not add or use one. */
+export function stopAtDirectDebit(this: IExecuteFunctions, itemIndex: number, paymentMethods: unknown): void {
+	if (!isRunByAgent(this) || !JSON.stringify(paymentMethods ?? null).includes('direct_debit')) return;
+	throw new NodeOperationError(this.getNode(), 'AI agents cannot collect an invoice by direct debit', {
+		itemIndex,
+		description: 'Nothing was changed. A person has to do this.',
 	});
 }

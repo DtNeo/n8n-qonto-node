@@ -29,6 +29,9 @@ const ENTRY_KEYS = {
 	quotes: 'quote',
 	'sepa/beneficiaries': 'beneficiary',
 	'sepa/bulk_transfers': 'bulk_transfer',
+	'sepa/direct_debit_collections': 'direct_debit_collection',
+	'sepa/direct_debit_mandates': 'direct_debit_mandate',
+	'sepa/direct_debit_subscriptions': 'direct_debit_subscription',
 	'sepa/recurring_transfers': 'recurring_transfer',
 	'sepa/transfers': 'transfer',
 	statements: 'statement',
@@ -39,7 +42,13 @@ const ENTRY_KEYS = {
 };
 
 /** Lists that Qonto only returns as a whole. */
-const READ_ONLY = ['cash_flow_categories', 'cash_flow_scenarios', 'memberships', 'requests'];
+const READ_ONLY = [
+	'cash_flow_categories',
+	'cash_flow_scenarios',
+	'memberships',
+	'requests',
+	'sepa/direct_debit_collections',
+];
 
 /** What an action below an entry changes, for example POST client_invoices/<id>/finalize. */
 const ACTIONS = {
@@ -51,6 +60,8 @@ const ACTIONS = {
 	'client_invoices/unmark_as_paid': { status: 'unpaid' },
 	'credit_notes/send': {},
 	'quotes/send': {},
+	'sepa/direct_debit_mandates/cancel': { status: 'canceled', is_cancelable: false },
+	'sepa/direct_debit_subscriptions/cancel': { status: 'canceled' },
 	'sepa/recurring_transfers/cancel': { status: 'canceled', next_execution_date: null },
 	'sepa/transfers/cancel': { status: 'canceled' },
 	'supplier_invoices/mark_as_paid': { status: 'paid' },
@@ -253,6 +264,42 @@ function createMock() {
 		return create('internal_transfers', { ...fields, amount_cents: Math.round(Number(fields.amount) * 100) });
 	}
 
+	function createMandate(fields) {
+		const mandate = create('sepa/direct_debit_mandates', {
+			unique_mandate_reference: `UMR-${data['sepa/direct_debit_mandates'].length + 1}`,
+			status: 'pending_signature',
+			is_cancelable: true,
+			...fields,
+		});
+		return update(mandate, { sign_url: `https://pay.qonto.com/mandates/${mandate.id}` });
+	}
+
+	/** A direct debit with a signed mandate gets its first collection at once. */
+	function createDirectDebit({ client_id: clientId, send_mandate_signature_email: _, ...fields }) {
+		const mandate = fields.direct_debit_mandate_id
+			? find('sepa/direct_debit_mandates', fields.direct_debit_mandate_id)
+			: createMandate({ client_id: clientId });
+		const isSigned = mandate.status === 'approved';
+		const directDebit = create('sepa/direct_debit_subscriptions', {
+			...fields,
+			direct_debit_mandate_id: mandate.id,
+			status: isSigned ? 'scheduled' : 'pending_mandate_signature',
+			schedule_next_collection_date: fields.initial_collection_date,
+			...(!isSigned && { sign_url: mandate.sign_url }),
+		});
+		if (isSigned) {
+			create('sepa/direct_debit_collections', {
+				direct_debit_subscription_id: directDebit.id,
+				amount: fields.amount,
+				collection_date: fields.initial_collection_date,
+				reference: fields.reference,
+				status: 'pending',
+				unique_mandate_reference: mandate.unique_mandate_reference,
+			});
+		}
+		return directDebit;
+	}
+
 	/** An invented exchange rate and fee. */
 	function createQuote({ source_currency: from, target_currency: to, source_amount: source, target_amount: target }) {
 		const rate = from === to ? 1 : 1.1;
@@ -348,6 +395,12 @@ function createMock() {
 			],
 			errors: [],
 		}),
+		'POST sepa/direct_debit_mandates': ({ body }) => ({
+			direct_debit_mandate: createMandate(body.direct_debit_mandate),
+		}),
+		'POST sepa/direct_debit_subscriptions': ({ body }) => ({
+			direct_debit_subscription: createDirectDebit(body.direct_debit_subscription),
+		}),
 		'GET international/eligibility': () => ({ status: 'STATUS_ELIGIBLE' }),
 		'GET international/currencies': () => ({
 			currencies: ['US', 'GB', 'CH'].map((country, index) => ({
@@ -432,7 +485,7 @@ function createMock() {
 			const changes = ACTIONS[`${collection}/${action}`];
 			if (method === 'POST' && changes && !child) {
 				const entry = update(find(collection, id), changes);
-				if (SILENT_ACTIONS.includes(action)) return undefined;
+				if (SILENT_ACTIONS.includes(action) && collection !== 'sepa/direct_debit_subscriptions') return undefined;
 				// Qonto returns supplier invoices without a surrounding key here
 				return collection === 'supplier_invoices' ? entry : { [key]: entry };
 			}
