@@ -84,19 +84,23 @@ function toNodeError(this: QontoContext, error: any, itemIndex?: number): NodeAp
 		return `${detail ?? message ?? code}${field ? ` (${field})` : ''}`;
 	});
 	const codes = [...new Set(errors.map(({ code }) => code).filter(Boolean))].join(', ');
-	return new NodeApiError(this.getNode(), error as JsonObject, {
+	const description = [
+		/scope/i.test(details.join()) && SCOPE_HINT,
+		getStatus(error) === 428 && APPROVAL_HINT,
+		codes && `Error code: ${codes}`,
+		response.trace_id && `Trace ID for Qonto support: ${response.trace_id}`,
+	]
+		.filter(Boolean)
+		.join('. ');
+	const nodeError = new NodeApiError(this.getNode(), error as JsonObject, {
 		message: `Qonto: ${details.join('; ')}`,
-		description: [
-			/scope/i.test(details.join()) && SCOPE_HINT,
-			getStatus(error) === 428 && APPROVAL_HINT,
-			codes && `Error code: ${codes}`,
-			response.trace_id && `Trace ID for Qonto support: ${response.trace_id}`,
-		]
-			.filter(Boolean)
-			.join('. '),
+		description,
 		httpCode: String(getStatus(error) || ''),
 		itemIndex,
 	});
+	// n8n would replace the description with a "message" field of the response
+	nodeError.description = description;
+	return nodeError;
 }
 
 /**
