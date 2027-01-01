@@ -6,7 +6,7 @@ Existing workflows keep their behavior. New nodes use version 3.1 of the node.
 
 ### New
 
-- **Protection against double transfers:** Before it sends money, the node looks for a transfer with the same payee, amount and reference, and does not send it again. If it cannot check this, it sends nothing. New nodes do this by default. In existing nodes of version 3, turn it on under **If the Transfer Already Exists**. See [Avoiding double transfers](https://github.com/DtNeo/n8n-qonto-node/blob/develop/README.md#avoiding-double-transfers).
+- **Protection against double transfers:** Before it sends money, the node looks for a transfer with the same payee, amount and reference, and does not send it again. It also recognizes references that Qonto stores without accents and special characters. If it cannot check this, it sends nothing. New nodes do this by default. In existing nodes of version 3, turn it on under **If the Transfer Already Exists**. See [Avoiding double transfers](https://github.com/DtNeo/n8n-qonto-node/blob/develop/README.md#avoiding-double-transfers).
 - **Lists with a search** for clients, suppliers, beneficiaries, client invoices and supplier invoices, instead of copying IDs. You can still enter an ID. Existing nodes keep their text fields.
 - **Use by AI agents:** The node is available as a tool. Agents cannot use operations that move money or give access to it, such as transfers, approvals and cards. See [Use by AI agents](https://github.com/DtNeo/n8n-qonto-node/blob/develop/README.md#use-by-ai-agents).
 - **Simplify:** An option of the **Get** and **Get Many** operations of twelve resources that returns only the most important fields. It is off by default.

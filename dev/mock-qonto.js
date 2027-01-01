@@ -83,6 +83,17 @@ const INITIAL_STATUS = {
 	supplier_invoices: 'to_review',
 };
 
+/**
+ * Qonto stores "Rücklagen; März" as "Rucklagen Marz". That was seen in practice and is not
+ * documented. What it makes of letters such as "ß" is a guess.
+ */
+const toStoredReference = (reference) =>
+	String(reference ?? '')
+		.replace(/ß/g, 'ss')
+		.normalize('NFD')
+		.replace(/[^A-Za-z0-9 /?:().,'+-]/g, '')
+		.trim();
+
 /** The smallest useful PDF with one line of text. */
 function createPdf(text) {
 	const content = `BT /F1 18 Tf 50 750 Td (${text.replace(/[^\w .-]/g, '')}) Tj ET`;
@@ -207,6 +218,7 @@ function createMock() {
 	function create(collection, body) {
 		const now = new Date().toISOString();
 		const entry = { ...(body[ENTRY_KEYS[collection]] ?? body), id: randomUUID() };
+		if (entry.reference) entry.reference = toStoredReference(entry.reference);
 		const created =
 			collection === 'transactions'
 				? createTransaction(entry)

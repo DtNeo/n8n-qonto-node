@@ -2,6 +2,7 @@ import { IDataObject, IExecuteFunctions, INodeProperties, NodeApiError, NodeOper
 
 import { encodePathSegment, qontoRequest, qontoRequestAll, toCalendarDate } from '../shared';
 import { toIban } from './payments';
+import { isSameReference } from './references';
 
 /**
  * Protection against sending the same money twice. Qonto remembers an idempotency key for only 30
@@ -67,15 +68,13 @@ export const toCents = (amount: unknown): number => Math.round(Number(amount) * 
 
 const getCents = (entry: IDataObject): number => Number(entry.amount_cents ?? toCents(entry.amount));
 
-/** Ignore differences that nobody sees as another reference. */
-const normalize = (reference: unknown): string =>
-	String(reference ?? '').normalize('NFKC').replace(/\s+/g, ' ').trim().toLowerCase();
-
 const isSameText = (entry: IDataObject, { amount, reference }: Payment): boolean =>
-	getCents(entry) === toCents(amount) && normalize(entry.reference) === normalize(reference);
+	getCents(entry) === toCents(amount) && isSameReference(reference, entry.reference);
 
-export const toKey = (kind: string, { iban, amount, reference }: Payment): string =>
-	JSON.stringify([kind, toIban(iban), toCents(amount), normalize(reference)]);
+export const isSamePayment = (a: Payment, b: Payment): boolean =>
+	toIban(a.iban) === toIban(b.iban) &&
+	toCents(a.amount) === toCents(b.amount) &&
+	isSameReference(a.reference, b.reference);
 
 const UNKNOWN_RESULT =
 	'An item before this one sent the same transfer, and Qonto did not confirm whether it was carried out. Look for it in the Qonto app';
@@ -83,29 +82,31 @@ const UNKNOWN_RESULT =
 /** What this execution has sent. Qonto may not list a transfer yet that was made a moment ago. */
 export class SentPayments {
 	/** A payment without a result was sent, but Qonto did not say what became of it. */
-	private readonly results = new Map<string, IDataObject | undefined>();
+	private entries: Array<{ kind: string; payment: Payment; result?: IDataObject }> = [];
 	/** Bulk transfers whose content is known, because this execution has sent them. */
 	readonly bulkTransferIds = new Set<string>();
 
-	has = (kind: string, payment: Payment): boolean => this.results.has(toKey(kind, payment));
+	private find = (kind: string, payment: Payment) =>
+		this.entries.find((entry) => entry.kind === kind && isSamePayment(entry.payment, payment));
+
+	has = (kind: string, payment: Payment): boolean => this.find(kind, payment) !== undefined;
 
 	get(kind: string, payment: Payment): IDataObject {
-		const result = this.results.get(toKey(kind, payment));
+		const result = this.find(kind, payment)?.result;
 		if (!result) throw new Error(UNKNOWN_RESULT);
 		return result;
 	}
 
 	/** Send payments and remember them, unless Qonto clearly refused them. */
 	async record<T extends IDataObject>(kind: string, payments: Payment[], send: () => Promise<T>): Promise<T> {
-		for (const payment of payments) this.results.set(toKey(kind, payment), undefined);
+		const added = payments.map((payment) => ({ kind, payment, result: undefined as IDataObject | undefined }));
+		this.entries.push(...added);
 		try {
 			const result = await send();
-			for (const payment of payments) this.results.set(toKey(kind, payment), result);
+			for (const entry of added) entry.result = result;
 			return result;
 		} catch (error) {
-			if (isRefusal(error)) {
-				for (const payment of payments) this.results.delete(toKey(kind, payment));
-			}
+			if (isRefusal(error)) this.entries = this.entries.filter((entry) => !added.some((other) => other === entry));
 			throw error;
 		}
 	}
@@ -353,7 +354,7 @@ export async function findInternationalTransfer(
 			amount.currency === currency &&
 			(transfer.target_amount as IDataObject).currency === targetCurrency &&
 			toCents(amount.value) === toCents(payment.amount) &&
-			normalize(transfer.reference) === normalize(payment.reference)
+			isSameReference(payment.reference, transfer.reference)
 		);
 	});
 	const sameBeneficiary = candidates.find(({ beneficiary_id: id }) => id === payment.beneficiaryId);
@@ -417,7 +418,7 @@ export async function findDirectDebit(
 			directDebit.schedule_type !== frequency ||
 			!mandateIds.includes(directDebit.direct_debit_mandate_id as string) ||
 			toCents((amount as IDataObject).value) !== toCents(payment.amount) ||
-			normalize(directDebit.reference) !== normalize(payment.reference)
+			!isSameReference(payment.reference, directDebit.reference)
 		) {
 			continue;
 		}

@@ -7,17 +7,18 @@ import {
 	duplicateFields,
 	findSepaTransfer,
 	getDuplicateMode,
+	isSamePayment,
 	listSepaTransfers,
 	Payment,
 	search,
 	SentPayments,
 	stopAtDuplicate,
 	toCents,
-	toKey,
 } from '../../duplicates';
 import { bankAccountField, idempotencyKeyField, withoutEmpty } from '../../fields';
 import { readText } from '../../operations';
 import { approvalField, describeCheck, nameCheckField } from '../../payments';
+import { isSameReference } from '../../references';
 import { ListedTransfer, readTransfers, toOptionalFields, transferListFields } from '../../transferList';
 import { Operation } from '../../types';
 
@@ -85,7 +86,7 @@ async function withoutDuplicates(
 ): Promise<Selection> {
 	const remaining: ListedTransfer[] = [];
 	const duplicates: IDataObject[] = [];
-	const inList = new Set<string>();
+	const inList: Payment[] = [];
 
 	const earlierBulkTransfer = await search.call(this, itemIndex, async () => {
 		const list = await listSepaTransfers.call(this, itemIndex, sent);
@@ -94,7 +95,7 @@ async function withoutDuplicates(
 		const bulkTransfer = list.bulkTransfers.find(
 			(entry) =>
 				aggregateReference !== undefined &&
-				entry.reference === aggregateReference &&
+				isSameReference(aggregateReference, entry.reference) &&
 				entry.transfers_count === transfers.length &&
 				(Number(entry.failed_transfers_count) > 0 || entry.amount_cents === total),
 		);
@@ -102,15 +103,14 @@ async function withoutDuplicates(
 
 		for (const [index, transfer] of transfers.entries()) {
 			const payment = toPayment(transfer);
-			const key = toKey('sepa', payment);
-			const earlier = inList.has(key)
+			const earlier = inList.some((other) => isSamePayment(other, payment))
 				? { reference: transfer.reference, amount: transfer.amount }
 				: sent.has('sepa', payment)
 					? sent.get('sepa', payment)
 					: await findSepaTransfer.call(this, itemIndex, list, payment);
 			if (earlier) duplicates.push({ ...earlier, position: index + 1 });
 			else remaining.push(transfer);
-			inList.add(key);
+			inList.push(payment);
 		}
 		return undefined;
 	});

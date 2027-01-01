@@ -141,15 +141,15 @@ test('the mock shows each kind of transfer to the check for earlier ones', async
 	const payee = { payee: 'details', payeeName: 'New', payeeIban: 'DE02120300000000202051' };
 	const bankAccountId = accounts[0].id;
 	const transfers = {
-		transfer: { bankAccountId, ...payee, amount: '1', reference: 'A' },
-		recurringTransfer: { bankAccountId, ...payee, amount: '2', reference: 'B', firstDate: '2099-01-01', ends: 'never' },
+		transfer: { bankAccountId, ...payee, amount: '1', reference: 'Rücklage; Straße * A' },
+		recurringTransfer: { bankAccountId, ...payee, amount: '2', reference: 'Rücklage; Straße * B', firstDate: '2099-01-01', ends: 'never' },
 		directDebit: {
 			clientId: '00000008-0000-4000-8000-000000000001',
 			mandateId: '00000022-0000-4000-8000-000000000001',
 			bankAccountId,
 			amount: '5',
 			firstDate: '2099-01-01',
-			reference: 'L',
+			reference: 'Rücklage; Straße * L',
 		},
 		internationalTransfer: {
 			bankAccountId,
@@ -157,9 +157,9 @@ test('the mock shows each kind of transfer to the check for earlier ones', async
 			targetAccountId: '123456',
 			currency: 'USD',
 			amount: '4',
-			reference: 'I',
+			reference: 'Rücklage; Straße * I',
 		},
-		internalTransfer: { debitIban: accounts[0].iban, creditIban: accounts[1].iban, amount: '3', reference: 'C' },
+		internalTransfer: { debitIban: accounts[0].iban, creditIban: accounts[1].iban, amount: '3', reference: 'Rücklage; Straße * C' },
 	};
 	const create = async (resource, parameters) =>
 		(await runNode({ authentication: 'oAuth2', resource, operation: 'create', ...parameters }, { respond, version: 3.1, executionId: '' }))
@@ -171,9 +171,11 @@ test('the mock shows each kind of transfer to the check for earlier ones', async
 
 	const entry = (reference) => ({ name: 'New', iban: 'DE02120300000000202051', amount: '1', reference });
 	const list = (...references) => ({ bankAccountId, transfersSource: 'json', transfersJson: references.map(entry) });
-	const bulk = await create('bulkTransfer', list('A', 'D'));
+	const [stored] = await run('transfer', 'getAll', { returnAll: true });
+	assert.equal(stored.reference, 'Rucklage Strasse  A');
+	const bulk = await create('bulkTransfer', list('Rücklage; Straße * A', 'D'));
 	assert.deepEqual([bulk.total_count, bulk.duplicates.length], [1, 1]);
-	assert.equal((await create('bulkTransfer', list('A', 'D'))).duplicate, true);
+	assert.equal((await create('bulkTransfer', list('Rücklage; Straße * A', 'D'))).duplicate, true);
 });
 
 test('the mock cancels a direct debit', async () => {
