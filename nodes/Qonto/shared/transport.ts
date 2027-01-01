@@ -1,4 +1,5 @@
 import {
+	ICredentialDataDecryptedObject,
 	IDataObject,
 	IExecuteFunctions,
 	IExecuteSingleFunctions,
@@ -20,8 +21,21 @@ export function encodePathSegment(value: string): string {
 	return encodeURIComponent(segment);
 }
 
+/** The credential selected in the "Authentication" field of the node. */
+export function getCredentialType(this: {
+	getNodeParameter(name: string, index: number): unknown;
+}): string {
+	return this.getNodeParameter('authentication', 0) === 'logKey' ? 'qontoApi' : 'qontoOAuth2Api';
+}
+
+export function getBaseUrl(credentials: ICredentialDataDecryptedObject): string {
+	return credentials.environment === 'sandbox'
+		? 'https://thirdparty-sandbox.staging.qonto.co/v2'
+		: 'https://thirdparty.qonto.com/v2';
+}
+
 /**
- * Make an API request to Qonto
+ * Make an API request to Qonto. Used by version 2 of the node.
  *
  * @param {IExecuteFunctions} this
  * @param {IDataObject} headers
@@ -40,14 +54,10 @@ export async function qontoApiRequest(
 	query: IDataObject = {},
 	isFileUpload: boolean = false,
 ): Promise<any> {
-	const authenticationMethod = this.getNodeParameter('authentication', 0) as string;
-	const credentialType = authenticationMethod === 'logKey' ? 'qontoApi' : 'qontoOAuth2Api';
+	const credentialType = getCredentialType.call(this);
 	const credentials = await this.getCredentials(credentialType);
 
-	const baseUrl =
-		credentials.environment === 'sandbox'
-			? 'https://thirdparty-sandbox.staging.qonto.co/v2'
-			: 'https://thirdparty.qonto.com/v2';
+	const baseUrl = getBaseUrl(credentials);
 
 	const url = `${baseUrl}/${endpoint}`;
 

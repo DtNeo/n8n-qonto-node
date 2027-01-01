@@ -7,7 +7,7 @@
 A community node for [n8n](https://n8n.io) that connects your workflows to the [Qonto](https://qonto.com) Business API. Use it to read account balances and transactions, attach receipts, make transfers and process requests.
 
 > [!IMPORTANT]
-> 22 of the 46 operations shown in the n8n editor currently send a request to Qonto. The other 24 are visible but do not work yet. See [Operations](#operations) before you build a workflow.
+> Version 3 of the node is being built on the `develop` branch and is not on npm yet. The npm package 0.2.0 contains version 2, in which 24 of the 46 operations do not work. See [Version 2](#version-2).
 
 This is a community project. It is not an official Qonto or n8n product.
 
@@ -53,7 +53,7 @@ The node supports two ways to sign in. Choose one in the **Authentication** fiel
 | Login and Secret-Key | Reading data, managing attachments and making internal transfers in your own Qonto account |
 | OAuth2 | Everything above, plus external transfers and approving or declining requests. Access is limited by scopes |
 
-According to the Qonto documentation, 16 of the 22 working operations accept either method. The other 6 only accept OAuth2 and are marked with ³ under [Operations](#working).
+All operations of version 3 accept either method. In version 2, the operations marked with ³ only accept OAuth2.
 
 ### Login and Secret-Key
 
@@ -88,20 +88,47 @@ Qonto must approve some sensitive scopes before you can use them in production. 
 
 ## Quick start
 
-List the latest transactions of an account:
+List the latest transactions of an account with version 3:
 
-1. Add a **Qonto** node. Select the resource **Organization** and the operation **Get Organization and Its Bank_accounts**. Run it and copy the IBAN of an account from the output.
-2. Add a second **Qonto** node. Select the resource **Transaction** and the operation **List Transactions**.
-3. Enter the IBAN, and set filters such as the status, side or date if you need them.
+1. Add a **Qonto** node. Select the resource **Transaction** and the operation **Get Many**.
+2. Choose the account under **Bank Account Name or ID**.
+3. Add filters such as the status, side or date if you need them.
 4. Turn on **Return All**, or set a **Limit**.
 
-Each transaction becomes a separate n8n item. You can pass its `id` to **Upload Attachment to a Transaction** to attach a receipt. Qonto accepts PDF, JPEG and PNG files and processes them in the background, so a new attachment may take a moment to appear.
+Each transaction becomes a separate n8n item. Add **Attachments** under **Include** to get the receipts with their download links in the same step. The links expire after 30 minutes.
+
+To attach a receipt, pass the `id` of a transaction to **Attachment > Upload to Transaction**. Qonto accepts PDF, JPEG and PNG files and processes them in the background, so a new attachment may take a moment to appear.
 
 ## Operations
 
-The names below match the n8n editor.
+The names below match the n8n editor. New nodes use version 3. Nodes in existing workflows stay on version 2 until you replace them.
 
-### Working
+### Version 3
+
+| Resource | Operations |
+| --- | --- |
+| Attachment | Get Many, Get, Upload, Upload to Transaction, Remove From Transaction, Remove All From Transaction |
+| Bank Account | Get Many, Get, Download IBAN Certificate |
+| Internal Transfer | Create |
+| Label | Get Many, Get |
+| Member | Get Many |
+| Organization | Get |
+| Request | Get Many |
+| Statement | Get Many, Get |
+| Transaction | Get Many, Get, Get Linked |
+
+- **Files:** **Attachment > Get** and **Statement > Get** can add the file to the output with **Download File**.
+- **Dates:** A date without a time zone is read in the time zone of the workflow.
+- **Errors:** Messages from Qonto are shown with the field they refer to and a trace ID for Qonto support.
+- **Rate limits:** If Qonto reports too many requests, the node waits and tries again up to three times. It never repeats a change that has no idempotency key.
+
+The automated tests compare each request with the Qonto documentation. They use a mocked API, not a real Qonto account.
+
+### Version 2
+
+Version 2 only receives fixes.
+
+#### Working
 
 The automated tests check that these 22 operations call the expected endpoint. The tests use a mocked API, not a real Qonto account.
 
@@ -127,7 +154,7 @@ The automated tests check that these 22 operations call the expected endpoint. T
 
 ³ Requires OAuth2. Qonto does not accept an API key for this action.
 
-### Not working yet
+#### Not working
 
 These 24 operations can be selected in the editor, but never send a request to Qonto.
 
@@ -147,14 +174,14 @@ These 24 operations can be selected in the editor, but never send a request to Q
 | Supplier Invoice | Get a List of Supplier Invoices for an Organization, Create Supplier Invoices with Attachments |
 | Team | List Teams in an Organization |
 
-Until an operation is repaired, you can call its endpoint with the n8n **HTTP Request** node. The [Qonto API reference](https://docs.qonto.com/api-reference/introduction) describes all endpoints.
+These operations will not be repaired in version 2. Use version 3, or call the endpoint with the n8n **HTTP Request** node. The [Qonto API reference](https://docs.qonto.com/api-reference/introduction) describes all endpoints.
 
 ## Making transfers safely
 
 Transfers move real money. Test a new workflow with a small amount first.
 
 > [!WARNING]
-> Version 0.2.0 on npm ignores the **Idempotency Key** you enter in **Create Internal Transfer** and **Create an External Transfer**, and sends a random key instead. A repeated run can therefore make the same transfer twice. This is fixed in the [unreleased version](#unreleased), which the following points describe.
+> Version 0.2.0 on npm ignores the **Idempotency Key** you enter in **Create Internal Transfer** and **Create an External Transfer**, and sends a random key instead. A repeated run can therefore make the same transfer twice. This is fixed on `develop` in versions 2 and 3, which the following points describe.
 
 Every transfer operation has an **Idempotency Key** field. If Qonto receives the same key again, it returns the first response instead of making a second transfer.
 
@@ -167,9 +194,9 @@ Every transfer operation has an **Idempotency Key** field. If Qonto receives the
 
 - **Strong Customer Authentication (SCA):** Qonto asks the user to confirm sensitive actions, such as approving a request or paying a beneficiary that is not trusted. The node cannot complete this step, so Qonto rejects these actions. Transfers to [trusted beneficiaries](https://docs.qonto.com/guides/psd2/make-a-transfer) do not need it.
 - **Sandbox:** The sandbox requires an `X-Qonto-Staging-Token` header. The OAuth2 credential has a field for this token, but the node does not send it yet, so sandbox requests are expected to fail.
-- **Older endpoints:** The Beneficiary and External Transfer resources use `/v2/beneficiaries` and `/v2/external_transfers`. Qonto now only documents their replacements under `/v2/sepa`, so the sign-in methods and scopes listed here for these resources are those of the replacements. New SEPA transfers there also require a payee verification, which the node does not perform.
-- **List Requests:** This operation has no **Return All** option. It returns the first page as a single item.
-- **Labels and Attachments filters:** In **List Transactions**, these two options do not use the parameter that Qonto currently documents, so the details may be missing from the output.
+- **Older endpoints (version 2):** The Beneficiary and External Transfer resources use `/v2/beneficiaries` and `/v2/external_transfers`. Qonto now only documents their replacements under `/v2/sepa`, so the sign-in methods and scopes listed here for these resources are those of the replacements. New SEPA transfers there also require a payee verification, which the node does not perform.
+- **List Requests (version 2):** This operation has no **Return All** option. It returns the first page as a single item.
+- **Labels and Attachments filters (version 2):** In **List Transactions**, these two options do not use the parameter that Qonto currently documents, so the details may be missing from the output.
 
 ## Development
 
@@ -192,19 +219,21 @@ npm test
 | Path | Content |
 | --- | --- |
 | `nodes/Qonto/Qonto.node.ts` | Selects the node version |
-| `nodes/Qonto/v2/` | Version 2: the requests of each operation, and the fields shown in the editor |
+| `nodes/Qonto/v3/resources/` | Version 3: one folder per resource, one file per operation with its fields and its request |
+| `nodes/Qonto/v2/` | Version 2, which only receives fixes |
 | `nodes/Qonto/shared/` | API requests, pagination, date handling and idempotency keys |
 | `credentials/` | API key and OAuth2 credentials |
-| `test/` | Automated tests |
+| `test/v2/`, `test/v3/` | Automated tests for each version |
 
 ### Contributing
 
-Contributions are welcome, and repairing one of the operations that do not work yet is a good place to start.
+Contributions are welcome. To add an operation to version 3:
 
 1. Create a branch from `develop`.
-2. If you repair an operation, move it from `KNOWN_BROKEN` to `WORKING` in `test/operations.test.js` and update the tables above.
-3. Run `npm run lint`, `npm test` and `npm run check:package`.
-4. Open a pull request against `develop`.
+2. Add a file for the operation in `nodes/Qonto/v3/resources/<resource>/` and list it in the `index.ts` next to it. The editor fields and the request belong in the same file.
+3. Describe the documented request and response in `test/v3/operations.test.js`. A test fails if an operation is missing there.
+4. Update the table above, then run `npm run lint`, `npm test` and `npm run check:package`.
+5. Open a pull request against `develop`.
 
 Please report bugs in the [issue tracker](https://github.com/DtNeo/n8n-qonto-node/issues). Never include API keys, IBANs or other account data. This project follows a [Code of Conduct](CODE_OF_CONDUCT.md).
 
@@ -212,6 +241,7 @@ Please report bugs in the [issue tracker](https://github.com/DtNeo/n8n-qonto-nod
 
 ### Unreleased
 
+- Version 3 of the node, with transactions, attachments, bank accounts, statements, labels, members, requests, the organization and internal transfers. Existing workflows stay on version 2.
 - Long lists are read page by page without repeated entries or endless requests.
 - All transfer operations use the idempotency key you enter. Before, two of them replaced it with a random key.
 - Items that share an idempotency key cause an error, and no transfer is made for them.

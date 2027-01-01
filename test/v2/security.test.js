@@ -1,6 +1,6 @@
 const assert = require('node:assert/strict');
 const { test } = require('node:test');
-const { QontoApi } = require('../dist/credentials/QontoApi.credentials.js');
+const { QontoApi } = require('../../dist/credentials/QontoApi.credentials.js');
 const { runNode } = require('./helpers');
 
 const showTransaction = { resource: 'transactions', operation: 'showTransaction' };

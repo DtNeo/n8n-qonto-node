@@ -1,4 +1,4 @@
-const { Qonto } = require('../dist/nodes/Qonto/Qonto.node.js');
+const { Qonto } = require('../../dist/nodes/Qonto/Qonto.node.js');
 
 const node = new Qonto().getNodeType(2);
 const { properties } = node.description;

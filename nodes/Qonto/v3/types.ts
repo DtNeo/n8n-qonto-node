@@ -1,0 +1,31 @@
+import { IDataObject, IExecuteFunctions, INodeExecutionData, INodeProperties } from 'n8n-workflow';
+
+import { IdempotencyKeys } from '../shared';
+
+/** State shared by all items of one execution. */
+export interface ExecutionState {
+	idempotencyKeys: IdempotencyKeys;
+}
+
+/** One operation: what the editor shows and what the node does, side by side. */
+export interface Operation {
+	name: string;
+	value: string;
+	/** Shown in the list of actions, for example "Get a transaction". */
+	action: string;
+	description: string;
+	/** Fields of this operation. They are only shown while it is selected. */
+	fields: INodeProperties[];
+	execute(
+		this: IExecuteFunctions,
+		itemIndex: number,
+		state: ExecutionState,
+	): Promise<IDataObject | IDataObject[] | INodeExecutionData>;
+}
+
+export interface Resource {
+	name: string;
+	value: string;
+	/** The first operation is selected by default. */
+	operations: Operation[];
+}

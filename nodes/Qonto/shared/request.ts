@@ -1,0 +1,152 @@
+import {
+	IDataObject,
+	IExecuteFunctions,
+	IHookFunctions,
+	IHttpRequestMethods,
+	IHttpRequestOptions,
+	ILoadOptionsFunctions,
+	IPollFunctions,
+	JsonObject,
+	NodeApiError,
+	sleep,
+} from 'n8n-workflow';
+
+import { getBaseUrl, getCredentialType } from './transport';
+
+export type QontoContext =
+	| IExecuteFunctions
+	| IHookFunctions
+	| ILoadOptionsFunctions
+	| IPollFunctions;
+
+export interface QontoRequest {
+	method?: IHttpRequestMethods;
+	/** Path below /v2. Encode IDs with encodePathSegment. */
+	endpoint: string;
+	query?: IDataObject;
+	body?: IDataObject | FormData;
+	idempotencyKey?: string;
+	/** Return the body as a file instead of parsing it as JSON. */
+	asFile?: boolean;
+	itemIndex?: number;
+}
+
+interface QontoError {
+	code?: string;
+	detail?: string;
+	source?: { pointer?: string; parameter?: string };
+}
+
+const MAX_RETRIES = 3;
+
+const getStatus = (error: any): number =>
+	Number(error?.httpCode ?? error?.response?.status ?? error?.cause?.response?.status);
+
+/** Turn the error response of Qonto into a message that says what to change. */
+function toNodeError(this: QontoContext, error: any, itemIndex?: number): NodeApiError {
+	const response = error?.context?.data ?? error?.response?.data ?? error?.cause?.response?.data;
+	const errors: QontoError[] = Array.isArray(response?.errors) ? response.errors : [];
+	if (errors.length === 0) {
+		return new NodeApiError(this.getNode(), error as JsonObject, { itemIndex });
+	}
+
+	const details = errors.map(({ code, detail, source }) => {
+		const field = source?.pointer ?? source?.parameter;
+		return `${detail ?? code}${field ? ` (${field})` : ''}`;
+	});
+	const codes = [...new Set(errors.map(({ code }) => code).filter(Boolean))].join(', ');
+	return new NodeApiError(this.getNode(), error as JsonObject, {
+		message: `Qonto: ${details.join('; ')}`,
+		description: [
+			codes && `Error code: ${codes}`,
+			response.trace_id && `Trace ID for Qonto support: ${response.trace_id}`,
+		]
+			.filter(Boolean)
+			.join('. '),
+		httpCode: String(getStatus(error) || ''),
+		itemIndex,
+	});
+}
+
+/** Send a request to the Qonto API and return the response body. */
+export async function qontoRequest(this: QontoContext, request: QontoRequest): Promise<any> {
+	const { method = 'GET', endpoint, query = {}, body, idempotencyKey, asFile, itemIndex } = request;
+	const credentialType = getCredentialType.call(this);
+	const credentials = await this.getCredentials(credentialType);
+
+	const options: IHttpRequestOptions = {
+		method,
+		url: `${getBaseUrl(credentials)}/${endpoint}`,
+		qs: query,
+		// Sends { status: ['a', 'b'] } as status[]=a&status[]=b and { filter: { x: 1 } } as filter[x]=1
+		arrayFormat: 'brackets',
+		headers: {},
+	};
+	if (idempotencyKey) options.headers!['X-Qonto-Idempotency-Key'] = idempotencyKey;
+	if (body !== undefined) options.body = body as IHttpRequestOptions['body'];
+	if (asFile) options.encoding = 'arraybuffer';
+	else options.json = true;
+
+	// A repeated request must not change anything twice
+	const canRetry = method === 'GET' || idempotencyKey !== undefined;
+
+	for (let attempt = 0; ; attempt++) {
+		try {
+			return await this.helpers.httpRequestWithAuthentication.call(this, credentialType, options);
+		} catch (error) {
+			if (getStatus(error) !== 429 || !canRetry || attempt >= MAX_RETRIES) {
+				throw toNodeError.call(this, error, itemIndex);
+			}
+			// Qonto sends no Retry-After header and recommends exponential backoff with jitter
+			await sleep(1000 * 2 ** attempt + Math.random() * 500);
+		}
+	}
+}
+
+export interface QontoList {
+	endpoint: string;
+	/** Name of the list in the response, if it differs from the endpoint. */
+	key?: string;
+	query?: IDataObject;
+	/** Maximum number of entries. All entries are read if it is omitted. */
+	limit?: number;
+	itemIndex?: number;
+}
+
+const MAX_PER_PAGE = 100;
+
+/** Read a list page by page. */
+export async function qontoRequestAll(this: QontoContext, list: QontoList): Promise<IDataObject[]> {
+	const { endpoint, key = endpoint, query = {}, limit = Infinity, itemIndex } = list;
+	const perPage = Math.min(limit, MAX_PER_PAGE);
+	const entries: IDataObject[] = [];
+
+	for (let page = 1; ; page++) {
+		const response = await qontoRequest.call(this, {
+			endpoint,
+			query: { ...query, page, per_page: perPage },
+			itemIndex,
+		});
+
+		const pageEntries = response?.[key];
+		if (!Array.isArray(pageEntries)) {
+			throw new NodeApiError(this.getNode(), {
+				message: `The response of Qonto does not contain the list "${key}"`,
+			});
+		}
+
+		// Without this check, an ignored page parameter would repeat page 1 forever
+		const { meta } = response;
+		if (meta?.current_page !== undefined && Number(meta.current_page) !== page) {
+			throw new NodeApiError(this.getNode(), {
+				message: `Qonto did not return page ${page} of the list`,
+			});
+		}
+
+		entries.push(...(pageEntries as IDataObject[]));
+		const isLastPage = meta
+			? page >= Number(meta.total_pages ?? 0)
+			: pageEntries.length < perPage;
+		if (isLastPage || entries.length >= limit) return entries.slice(0, limit);
+	}
+}
