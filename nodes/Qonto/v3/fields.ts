@@ -113,5 +113,5 @@ export const idempotencyKeyField = (subject: string): INodeProperties => ({
 	type: 'string',
 	default: '',
 	placeholder: 'e.g. {{ $json.invoiceId }}',
-	description: `A unique value for this ${subject}, such as an invoice ID. Qonto processes it only once if it receives the same key again within 30 minutes. A random key is used if this is empty.`,
+	description: `A unique value for this ${subject}, such as an invoice ID. Qonto processes it only once if it receives the same key again within 30 minutes. If this is empty, the node creates a key that only protects against the n8n setting "Retry On Fail".`,
 });

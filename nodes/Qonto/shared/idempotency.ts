@@ -1,4 +1,4 @@
-import { randomUUID } from 'crypto';
+import { createHash, randomUUID } from 'crypto';
 
 import { IExecuteFunctions, NodeOperationError } from 'n8n-workflow';
 
@@ -13,12 +13,14 @@ export class IdempotencyKeys {
 		private readonly context: IExecuteFunctions,
 		private readonly itemCount: number,
 		private readonly parameterName = 'idempotency_key',
+		/** Use the same key if n8n repeats the node after an error ("Retry On Fail"). */
+		private readonly keepOnRetry = false,
 	) {}
 
-	/** The key entered by the user, or a random one if the field is empty. */
+	/** The key entered by the user, or a generated one if the field is empty. */
 	get(itemIndex: number): string {
 		const key = this.read(itemIndex);
-		if (!key) return randomUUID();
+		if (!key) return this.generate(itemIndex);
 
 		if ((this.countUsage().get(key) ?? 0) > 1) {
 			throw new NodeOperationError(
@@ -32,6 +34,23 @@ export class IdempotencyKeys {
 			);
 		}
 		return key;
+	}
+
+	/** A retry has the same execution, run and item. Every other request differs in one of them. */
+	private generate(itemIndex: number): string {
+		const executionId = this.keepOnRetry ? this.context.getExecutionId() : undefined;
+		if (!executionId) return randomUUID();
+
+		const { $runIndex: runIndex } = this.context.getWorkflowDataProxy(itemIndex);
+		const source = [
+			this.context.getInstanceId(),
+			this.context.getWorkflow().id,
+			executionId,
+			this.context.getNode().id,
+			runIndex,
+			itemIndex,
+		];
+		return createHash('sha256').update(JSON.stringify(source)).digest('hex');
 	}
 
 	private countUsage(): Map<string, number> {

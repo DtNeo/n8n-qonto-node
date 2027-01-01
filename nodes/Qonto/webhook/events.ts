@@ -83,7 +83,8 @@ export const toEventTypes = (events: string[]): string[] =>
 /** Whether the user selected the event that Qonto sent. */
 export function isSelected(events: string[], payload: IDataObject): boolean {
 	const type = String(payload.type ?? '').replace(/^v1\//, '');
-	const event = (payload.data as IDataObject | undefined)?.event;
+	// The examples of Qonto contain "created", but the lists of events "transactions.created"
+	const event = String((payload.data as IDataObject | undefined)?.event ?? '').split('.').pop();
 	return events.some((selected) => {
 		const [selectedType, selectedEvent] = selected.split('.');
 		// An event without a name cannot be told apart, so it is better to report it

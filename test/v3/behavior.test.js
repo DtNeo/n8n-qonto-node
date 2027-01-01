@@ -159,7 +159,43 @@ test('a transfer sends the idempotency key entered by the user', async () => {
 		{ respond: transferred },
 	);
 	assert.equal(requests[0].headers['X-Qonto-Idempotency-Key'], 'invoice-1');
-	assert.match(requests[1].headers['X-Qonto-Idempotency-Key'], /^[0-9a-f-]{36}$/);
+	assert.match(requests[1].headers['X-Qonto-Idempotency-Key'], /^[0-9a-f]{64}$/);
+});
+
+test('only a retry of n8n repeats a generated idempotency key', async () => {
+	const getKeys = async (options) => {
+		const { requests } = await runNode([transfer, transfer], {
+			respond: () => ({ internal_transfer: { id: '1' } }),
+			...options,
+		});
+		return requests.map(({ headers }) => headers['X-Qonto-Idempotency-Key']);
+	};
+	const first = await getKeys();
+	assert.deepEqual(await getKeys(), first);
+
+	const others = [
+		...(await getKeys({ runIndex: 1 })),
+		...(await getKeys({ executionId: '2' })),
+		...(await getKeys({ executionId: '' })),
+		...(await getKeys({ executionId: '' })),
+	];
+	assert.equal(new Set([...first, ...others]).size, 10);
+});
+
+test('the error of a file request is shown with its details', async () => {
+	const error = wrapError(400, []);
+	error.response.data = Buffer.from('{"errors":[{"code":"x","detail":"Transfer not completed"}]}');
+	await assert.rejects(
+		runNode(
+			{ resource: 'transfer', operation: 'downloadProof' },
+			{
+				respond: () => {
+					throw error;
+				},
+			},
+		),
+		/Transfer not completed/,
+	);
 });
 
 test('items that share an idempotency key make no transfer', async () => {

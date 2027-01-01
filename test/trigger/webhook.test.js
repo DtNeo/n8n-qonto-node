@@ -216,6 +216,8 @@ test('events that were not selected are confirmed but ignored', async () => {
 	};
 	assert.equal(await count('v1/transactions', 'updated'), 0);
 	assert.equal(await count('v1/clients', 'created'), 0);
+	assert.equal(await count('v1/transactions', 'transactions.created'), 1);
+	assert.equal(await count('v1/transactions', 'transactions.updated'), 0);
 	assert.equal(await count('v1/cards', 'locked'), 1);
 	assert.equal(await count('v1/transactions'), 1);
 });
