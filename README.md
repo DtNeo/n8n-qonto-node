@@ -4,7 +4,7 @@
 [![CI](https://github.com/DtNeo/n8n-qonto-node/actions/workflows/ci.yml/badge.svg?branch=develop)](https://github.com/DtNeo/n8n-qonto-node/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/npm/l/n8n-nodes-qonto)](LICENSE.md)
 
-A community node for [n8n](https://n8n.io) that connects your workflows to the [Qonto](https://qonto.com) Business API. Use it to read account balances and transactions, attach receipts, make transfers and process requests.
+A community node for [n8n](https://n8n.io) that connects your workflows to the [Qonto](https://qonto.com) Business API. Use it to read account balances and transactions, attach receipts, handle invoices, make transfers and process requests.
 
 > [!IMPORTANT]
 > Version 3 of the node is being built on the `develop` branch and is not on npm yet. The npm package 0.2.0 contains version 2, in which 24 of the 46 operations do not work. See [Version 2](#version-2).
@@ -85,7 +85,12 @@ Add `offline_access` to the scopes so that n8n can renew the access token. The o
 | Approve or decline requests | `request_review.write` |
 | Read insurance contracts | `insurance_contract.read` |
 | Create teams | `team.write` |
-| Create clients | `client.write` |
+| Read clients | `client.read` |
+| Create and change clients | `client.write` |
+| Read products | `product.read` |
+| Create and delete products | `product.write` |
+| Read client invoices, credit notes and quotes | `client_invoices.read` |
+| Create, change and send client invoices, credit notes and quotes | `client_invoice.write` |
 
 Qonto must approve some sensitive scopes before you can use them in production. See [Scopes & endpoint access](https://docs.qonto.com/api-reference/business-api/introduction/authentication/scopes).
 
@@ -112,20 +117,35 @@ The names below match the n8n editor. New nodes use version 3. Nodes in existing
 | --- | --- |
 | Attachment | Get Many, Get, Upload, Upload to Transaction, Remove From Transaction, Remove All From Transaction |
 | Bank Account | Get Many, Get, Download IBAN Certificate |
+| Client | Get Many, Get, Create, Update, Delete |
+| Client Invoice | Get Many, Get, Create, Update Draft, Finalize, Send by Email, Send as E-Invoice, Mark as Paid, Unmark as Paid, Cancel, Delete, Import, Upload File, Get Uploaded File |
+| Credit Note | Get Many, Get, Create, Download, Send by Email |
 | Internal Transfer | Create |
 | Label | Get Many, Get |
 | Member | Get Many |
 | Organization | Get |
+| Product | Get Many, Get, Create, Delete |
+| Quote | Get Many, Get, Create, Update, Delete, Send by Email |
 | Request | Get Many |
 | Statement | Get Many, Get |
 | Supplier | Get Many, Get, Create, Update |
 | Supplier Invoice | Get Many, Get, Upload, Mark as Paid, Unmark as Paid, Reject |
 | Transaction | Get Many, Get, Get Linked |
 
-- **Files:** The **Get** operations of attachments, statements and supplier invoices can add the file to the output with **Download File**.
+- **Files:** The **Get** operations of attachments, statements, client invoices, quotes and supplier invoices can add the file to the output with **Download File**.
 - **Dates:** A date without a time zone is read in the time zone of the workflow.
 - **Errors:** Messages from Qonto are shown with the field they refer to and a trace ID for Qonto support.
 - **Rate limits:** If Qonto reports too many requests, the node waits and tries again up to three times. It never repeats a change that has no idempotency key.
+
+#### Creating invoices, credit notes and quotes
+
+- **Before the first invoice:** Complete the invoice settings in Qonto. The client needs a billing address, a currency and a language.
+- **Drafts:** **Create** makes a draft by default, which you can check, change and delete. A final invoice receives its number and can no longer be changed.
+- **VAT and discounts:** Enter percentages as you read them, for example `19` for 19%.
+- **Credit notes:** Enter quantities as positive numbers. The node sends them to Qonto as negative numbers.
+- **Items from other nodes:** Set **Specify Items** to **Using JSON** to pass a list in the [format of Qonto](https://docs.qonto.com/api-reference/business-api/invoicing/client-invoices/create-a-client-invoice). Values are then sent unchanged.
+- **PDF files:** Qonto creates the PDF a few seconds after the document. Add a **Wait** node before you download it.
+- **No idempotency key:** Qonto does not offer one for these operations. Running **Create** again makes a second document.
 
 The automated tests compare each request with the Qonto documentation. They use a mocked API, not a real Qonto account.
 
@@ -188,8 +208,12 @@ The **Qonto Polling Trigger** checks Qonto at the interval you set under **Poll 
 | Event | Starts the workflow |
 | --- | --- |
 | New Attachment on a Transaction | For each receipt or other file added to a transaction. The output contains the download link and the transaction |
+| New Client Invoice | Once for each client invoice, including drafts |
+| New or Updated Client Invoice | For each client invoice that is created or changed, for example when it is paid |
 | New or Updated Supplier Invoice | For each supplier invoice that arrives or changes, for example its data or status |
 | New or Updated Transaction | For each transaction that is created or changed, for example its note or status |
+| New Request | Once for each request of a member. Needs the Business or Enterprise plan of Qonto |
+| New Statement | Once for each monthly statement of a bank account |
 | New Supplier Invoice | Once for each supplier invoice. Qonto may still be reading its data at this moment |
 | New Transaction | Once for each transaction that appears with one of the selected statuses |
 
@@ -197,7 +221,7 @@ The **Qonto Polling Trigger** checks Qonto at the interval you set under **Poll 
 - **Nothing is skipped:** After a failed check or a restart, the next check covers the missed time.
 - **Nothing is repeated:** The trigger remembers what it has reported, for 30 days in most events.
 - **Testing:** **Fetch Test Event** returns up to three recent entries.
-- **Interval:** Every 5 to 15 minutes is enough for most workflows. Each check sends at least one request per bank account.
+- **Interval:** Every 5 to 15 minutes is enough for most workflows. Each check of transactions or attachments sends at least one request per bank account.
 
 ## Making transfers safely
 
@@ -265,8 +289,8 @@ Please report bugs in the [issue tracker](https://github.com/DtNeo/n8n-qonto-nod
 
 ### Unreleased
 
-- Version 3 of the node, with transactions, attachments, bank accounts, statements, labels, members, requests, suppliers, supplier invoices, the organization and internal transfers. Existing workflows stay on version 2.
-- Qonto Polling Trigger, which starts a workflow for new or changed transactions and supplier invoices, and for new attachments.
+- Version 3 of the node, with transactions, attachments, bank accounts, statements, labels, members, requests, suppliers, supplier invoices, clients, products, client invoices, credit notes, quotes, the organization and internal transfers. Existing workflows stay on version 2.
+- Qonto Polling Trigger, which starts a workflow for new or changed transactions, supplier invoices and client invoices, and for new attachments, requests and statements.
 - Long lists are read page by page without repeated entries or endless requests.
 - All transfer operations use the idempotency key you enter. Before, two of them replaced it with a random key.
 - Items that share an idempotency key cause an error, and no transfer is made for them.

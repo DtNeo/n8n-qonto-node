@@ -38,6 +38,7 @@ export const getAll: Operation = {
 					{ name: 'Virtual Card', value: 'virtual_card' },
 				],
 				default: [],
+				description: 'Qonto only returns expense reports if they are selected here',
 			},
 		]),
 		sortField([

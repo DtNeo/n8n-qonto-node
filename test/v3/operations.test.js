@@ -8,6 +8,33 @@ const list = (key, entry = { id: '1' }) => ({
 });
 const page = { page: 1, per_page: 50 };
 
+/** One item of an invoice, credit note or quote as entered in the editor, and as Qonto expects it. */
+const documentItems = {
+	items: {
+		item: [
+			{
+				title: 'Consulting',
+				description: '',
+				quantity: 2,
+				unit: 'hour',
+				unitPrice: 99.9,
+				vatRate: 19,
+				vatExemptionReason: 'ignored',
+				discountType: 'percentage',
+				discountValue: 7.5,
+			},
+		],
+	},
+};
+const documentItem = {
+	title: 'Consulting',
+	quantity: '2',
+	unit: 'hour',
+	unit_price: { value: '99.9', currency: 'EUR' },
+	vat_rate: '0.19',
+	discount: { type: 'percentage', value: '0.075' },
+};
+
 /** For each operation: the documented request, the response of Qonto and the expected output. */
 const OPERATIONS = {
 	'attachment/getAll': {
@@ -45,6 +72,235 @@ const OPERATIONS = {
 		request: 'GET bank_accounts/test-bankAccountId/iban_certificate',
 		response: Buffer.from('pdf'),
 		output: { bank_account_id: 'test-bankAccountId' },
+	},
+	'client/getAll': {
+		parameters: { filters: { name: 'acme', updatedAfter: '2027-01-01T00:00:00Z' } },
+		request: 'GET clients',
+		query: {
+			...page,
+			filter: { name: 'acme', updated_at_from: '2027-01-01T00:00:00.000Z' },
+			sort_by: 'name:asc',
+		},
+		response: list('clients'),
+	},
+	'client/get': { request: 'GET clients/test-clientId', response: { client: { id: '1' } } },
+	'client/create': {
+		parameters: {
+			kind: 'freelancer',
+			details: { email: 'a@b.test', extraEmails: 'c@d.test, ', billingCity: 'Berlin', locale: 'DE' },
+		},
+		request: 'POST clients',
+		body: {
+			kind: 'freelancer',
+			first_name: 'test-firstName',
+			last_name: 'test-lastName',
+			email: 'a@b.test',
+			extra_emails: ['c@d.test'],
+			billing_address: { city: 'Berlin' },
+			locale: 'DE',
+		},
+		response: { client: { id: '1' } },
+	},
+	'client/delete': {
+		request: 'DELETE clients/test-clientId',
+		response: '',
+		output: { deleted: true, id: 'test-clientId' },
+	},
+	'clientInvoice/getAll': {
+		parameters: {
+			filters: { statuses: ['unpaid'], dueBefore: '2026-12-31T23:30:00Z', includeImported: true },
+		},
+		request: 'GET client_invoices',
+		query: {
+			...page,
+			filter: { status: ['unpaid'], due_date_to: '2027-01-01' },
+			exclude_imported: false,
+			sort_by: 'created_at:desc',
+		},
+		response: list('client_invoices'),
+	},
+	'clientInvoice/get': {
+		request: 'GET client_invoices/test-clientInvoiceId',
+		response: { client_invoice: { id: '1' } },
+	},
+	'clientInvoice/create': {
+		parameters: {
+			...documentItems,
+			issueDate: '2026-12-31T23:30:00Z',
+			dueDate: '2027-01-15',
+			iban: 'DE89 3704 0044 0532 0130 00',
+			additionalFields: {
+				header: 'Hello',
+				performanceStart: '2026-12-01',
+				discount: { values: { discountType: 'absolute', discountValue: 5 } },
+				otherFields: '{"stamp_duty_amount":"2.00"}',
+			},
+		},
+		request: 'POST client_invoices',
+		body: {
+			client_id: 'test-clientId',
+			status: 'draft',
+			issue_date: '2027-01-01',
+			due_date: '2027-01-15',
+			currency: 'EUR',
+			payment_methods: { iban: 'DE89370400440532013000' },
+			items: [documentItem],
+			header: 'Hello',
+			performance_start_date: '2026-12-01',
+			discount: { type: 'absolute', value: '5' },
+			stamp_duty_amount: '2.00',
+		},
+		response: { client_invoice: { id: '1' } },
+	},
+	'clientInvoice/update': {
+		parameters: { updateFields: { dueDate: '2027-02-01', iban: 'DE89 3704' } },
+		request: 'PATCH client_invoices/test-clientInvoiceId',
+		body: { due_date: '2027-02-01', payment_methods: { iban: 'DE893704' } },
+		response: { client_invoice: { id: '1' } },
+	},
+	'clientInvoice/finalize': {
+		request: 'POST client_invoices/test-clientInvoiceId/finalize',
+		response: { client_invoice: { id: '1' } },
+	},
+	'clientInvoice/send': {
+		parameters: { sendTo: 'a@b.test, c@d.test' },
+		request: 'POST client_invoices/test-clientInvoiceId/send',
+		body: { send_to: ['a@b.test', 'c@d.test'], copy_to_self: true, email_title: 'test-emailTitle' },
+		response: '',
+		output: { success: true, id: 'test-clientInvoiceId', sent_to: ['a@b.test', 'c@d.test'] },
+	},
+	'clientInvoice/sendByEInvoice': {
+		request: 'POST client_invoices/test-clientInvoiceId/send_by_einvoice',
+		response: '',
+		output: { success: true, id: 'test-clientInvoiceId' },
+	},
+	'clientInvoice/markAsPaid': {
+		parameters: { paymentDate: '2026-12-31T23:30:00Z' },
+		request: 'POST client_invoices/test-clientInvoiceId/mark_as_paid',
+		body: { paid_at: '2027-01-01' },
+		response: { client_invoice: { id: '1' } },
+	},
+	'clientInvoice/unmarkAsPaid': {
+		request: 'POST client_invoices/test-clientInvoiceId/unmark_as_paid',
+		response: { client_invoice: { id: '1' } },
+	},
+	'clientInvoice/cancel': {
+		request: 'POST client_invoices/test-clientInvoiceId/mark_as_canceled',
+		response: { client_invoice: { id: '1' } },
+	},
+	'clientInvoice/delete': {
+		request: 'DELETE client_invoices/test-clientInvoiceId',
+		response: '',
+		output: { deleted: true, id: 'test-clientInvoiceId' },
+	},
+	'clientInvoice/import': {
+		request: 'POST client_invoices/bulk',
+		response: { client_invoices: [{ id: '1' }] },
+	},
+	'clientInvoice/uploadFile': { request: 'POST client_invoices/uploads', response: { data: { id: '1' } } },
+	'clientInvoice/getUpload': {
+		request: 'GET client_invoices/uploads/test-uploadId',
+		response: { data: { id: '1' } },
+	},
+	'creditNote/getAll': {
+		parameters: { filters: { createdAfter: '2027-01-01T00:00:00Z' } },
+		request: 'GET credit_notes',
+		query: {
+			...page,
+			filter: { created_at_from: '2027-01-01T00:00:00.000Z' },
+			sort_by: 'created_at:desc',
+		},
+		response: list('credit_notes'),
+	},
+	'creditNote/get': {
+		request: 'GET credit_notes/test-creditNoteId',
+		response: { credit_note: { id: '1' } },
+	},
+	'creditNote/create': {
+		parameters: { ...documentItems, issueDate: '2027-01-02' },
+		request: 'POST credit_notes',
+		body: {
+			invoice_id: 'test-clientInvoiceId',
+			issue_date: '2027-01-02',
+			reason: 'test-reason',
+			currency: 'EUR',
+			items: [{ ...documentItem, quantity: '-2' }],
+		},
+		response: { credit_note: { id: '1' } },
+	},
+	'creditNote/download': {
+		request: 'GET credit_notes/test-creditNoteId/file',
+		response: Buffer.from('pdf'),
+		output: { credit_note_id: 'test-creditNoteId' },
+	},
+	'creditNote/send': {
+		request: 'POST credit_notes/test-creditNoteId/send',
+		response: '',
+		output: { success: true, id: 'test-creditNoteId', sent_to: ['test-sendTo'] },
+	},
+	'product/getAll': {
+		parameters: { filters: { type: 'good' } },
+		request: 'GET products',
+		query: { ...page, filter: { type: 'good' }, sort_by: 'title:asc' },
+		response: list('products'),
+	},
+	'product/get': { request: 'GET products/test-productId', response: { product: { id: '1' } } },
+	'product/create': {
+		parameters: { unitPrice: 9.5, vatRate: 7, additionalFields: { unit: 'hour' } },
+		request: 'POST products',
+		body: {
+			title: 'test-title',
+			type: 'service',
+			unit_price: { value: '9.5', currency: 'EUR' },
+			vat_rate: '0.07',
+			unit: 'hour',
+		},
+		response: { product: { id: '1' } },
+	},
+	'product/delete': {
+		request: 'DELETE products/test-productId',
+		response: '',
+		output: { deleted: true, id: 'test-productId' },
+	},
+	'quote/getAll': {
+		parameters: { filters: { statuses: ['approved'] } },
+		request: 'GET quotes',
+		query: { ...page, filter: { status: ['approved'] }, sort_by: 'created_at:desc' },
+		response: list('quotes'),
+	},
+	'quote/get': { request: 'GET quotes/test-quoteId', response: { quote: { id: '1' } } },
+	'quote/create': {
+		parameters: { ...documentItems, issueDate: '2027-01-02', expiryDate: '2027-02-02' },
+		request: 'POST quotes',
+		body: {
+			client_id: 'test-clientId',
+			issue_date: '2027-01-02',
+			expiry_date: '2027-02-02',
+			terms_and_conditions: 'test-terms',
+			currency: 'EUR',
+			items: [{ ...documentItem, currency: 'EUR' }],
+		},
+		response: { quote: { id: '1' } },
+	},
+	'quote/update': {
+		parameters: { updateFields: { terms: 'New' }, replaceItems: true, ...documentItems },
+		request: 'PATCH quotes/test-quoteId',
+		body: {
+			terms_and_conditions: 'New',
+			currency: 'EUR',
+			items: [{ ...documentItem, currency: 'EUR' }],
+		},
+		response: { quote: { id: '1' } },
+	},
+	'quote/delete': {
+		request: 'DELETE quotes/test-quoteId',
+		response: '',
+		output: { deleted: true, id: 'test-quoteId' },
+	},
+	'quote/send': {
+		request: 'POST quotes/test-quoteId/send',
+		response: '',
+		output: { success: true, id: 'test-quoteId', sent_to: ['test-sendTo'] },
 	},
 	'internalTransfer/create': {
 		parameters: { amount: '12.50' },
@@ -158,7 +414,7 @@ const OPERATIONS = {
 };
 
 /** Operations with several requests, which have their own test files. */
-const TESTED_ELSEWHERE = ['supplier/update'];
+const TESTED_ELSEWHERE = ['client/update', 'supplier/update'];
 
 test('every operation in the editor is covered by this file', () => {
 	const offered = listOperations().map(({ resource, operation }) => `${resource}/${operation}`);

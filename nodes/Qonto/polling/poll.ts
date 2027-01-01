@@ -40,7 +40,9 @@ export async function pollEvent(
 
 	if (state?.configuration !== serialized) {
 		// Start from now when the workflow is activated or the event or its filters change
-		const initial: State = { configuration: serialized, startedAt: now, lastPoll: now, known: {} };
+		const existing = event.hasNoDate ? await event.find.call(this, {}) : [];
+		const known = Object.fromEntries(existing.map(({ key }) => [key, now]));
+		const initial: State = { configuration: serialized, startedAt: now, lastPoll: now, known };
 		staticData.state = initial as unknown as IDataObject;
 		return [];
 	}
@@ -55,8 +57,11 @@ export async function pollEvent(
 	const reported: Occurrence[] = [];
 
 	for (const occurrence of occurrences) {
-		const time = Date.parse(occurrence.occurredAt);
-		if (occurrence.key in known || !(time >= earliest)) continue;
+		const isKnown = occurrence.key in known;
+		const time = event.hasNoDate ? now : Date.parse(occurrence.occurredAt ?? '');
+		// Without a date, an entry must be remembered for as long as Qonto lists it
+		if (event.hasNoDate) known[occurrence.key] = now;
+		if (isKnown || !(time >= earliest)) continue;
 		known[occurrence.key] = time;
 		reported.push(occurrence);
 	}
