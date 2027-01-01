@@ -1,0 +1,85 @@
+{
+  "name": "Qonto: attach a receipt with a form",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Attach a receipt\nShows a form for a transaction ID and a file, and attaches the file to the transaction.\n\n**Setup:** Select your Qonto credential in the second node.",
+        "height": 220,
+        "width": 420
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -40,
+        -260
+      ],
+      "id": "attach-receipt-note",
+      "name": "Read Me"
+    },
+    {
+      "parameters": {
+        "formTitle": "Attach a receipt",
+        "formDescription": "Adds a PDF, JPEG or PNG file to a Qonto transaction.",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Transaction ID",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Receipt",
+              "fieldType": "file",
+              "multipleFiles": false,
+              "acceptFileTypes": ".pdf,.jpg,.jpeg,.png",
+              "requiredField": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.2,
+      "position": [
+        0,
+        0
+      ],
+      "id": "attach-receipt-1",
+      "name": "Receipt Form",
+      "webhookId": "qonto-example-attach-receipt"
+    },
+    {
+      "parameters": {
+        "authentication": "logKey",
+        "resource": "attachment",
+        "operation": "uploadToTransaction",
+        "transactionId": "={{ $json['Transaction ID'] }}",
+        "binaryPropertyName": "Receipt"
+      },
+      "type": "n8n-nodes-qonto.qonto",
+      "typeVersion": 3,
+      "position": [
+        240,
+        0
+      ],
+      "id": "attach-receipt-2",
+      "name": "Attach Receipt"
+    }
+  ],
+  "connections": {
+    "Receipt Form": {
+      "main": [
+        [
+          {
+            "node": "Attach Receipt",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {}
+}

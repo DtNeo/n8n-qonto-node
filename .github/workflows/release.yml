@@ -1,0 +1,139 @@
+name: Release
+
+# Releases the version in package.json when it reaches main and has no tag yet.
+# Pull requests against main only run the first job, which shows what would be released.
+# The default branch is still called master until it is renamed, so both names work.
+# See docs/releasing.md.
+on:
+  pull_request:
+    branches: [main, master]
+  push:
+    branches: [main, master]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  plan:
+    name: Version and changelog
+    if: github.event_name == 'pull_request' || github.ref_name == github.event.repository.default_branch
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      release: ${{ steps.plan.outputs.release }}
+      version: ${{ steps.plan.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - id: plan
+        run: |
+          version=$(node -p "require('./package.json').version")
+          tag=$(git ls-remote --tags origin "refs/tags/v$version")
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          if [ -n "$tag" ]; then
+            echo "release=false" >> "$GITHUB_OUTPUT"
+            echo "Version $version is already released. Nothing to do." | tee -a "$GITHUB_STEP_SUMMARY"
+            exit
+          fi
+          notes=$(node scripts/release.js)
+          echo "release=true" >> "$GITHUB_OUTPUT"
+          printf '# Release v%s\n\n%s\n' "$version" "$notes" | tee -a "$GITHUB_STEP_SUMMARY"
+
+  ci:
+    name: CI
+    needs: plan
+    if: github.event_name == 'push' && needs.plan.outputs.release == 'true'
+    uses: ./.github/workflows/ci.yml
+
+  security:
+    name: Security
+    needs: plan
+    if: github.event_name == 'push' && needs.plan.outputs.release == 'true'
+    permissions:
+      contents: read
+      security-events: write
+    uses: ./.github/workflows/security.yml
+
+  package:
+    name: Package
+    needs: [ci, security]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - run: npm ci --ignore-scripts
+      - run: npm run build
+      - run: |
+          mkdir release
+          node scripts/release.js > release/notes.md
+          npm pack --ignore-scripts --pack-destination release
+      - uses: actions/upload-artifact@v7
+        with:
+          name: release
+          path: release
+          if-no-files-found: error
+
+  github:
+    name: GitHub release
+    needs: [plan, package]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: release
+      # Creates the tag and the release together.
+      - run: |
+          options=()
+          if [[ "$VERSION" == *-* ]]; then options+=(--prerelease); fi
+          gh release create "v$VERSION" ./*.tgz \
+            --target "$GITHUB_SHA" --title "v$VERSION" --notes-file notes.md "${options[@]}"
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          VERSION: ${{ needs.plan.outputs.version }}
+
+  # Off until the owner of the npm package has set up trusted publishing.
+  npm:
+    name: npm
+    needs: [plan, github]
+    if: vars.NPM_PUBLISH == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    environment: npm
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+      - uses: actions/download-artifact@v8
+        with:
+          name: release
+      # npm signs in with the identity of this workflow and adds the provenance itself.
+      - run: |
+          tag=latest
+          if [[ "$VERSION" == *-* ]]; then tag=next; fi
+          npm publish ./*.tgz --access public --tag "$tag"
+        env:
+          VERSION: ${{ needs.plan.outputs.version }}

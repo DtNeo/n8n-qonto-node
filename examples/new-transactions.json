@@ -1,0 +1,103 @@
+{
+  "name": "Qonto: new incoming payments",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## New incoming payments\nChecks Qonto every 10 minutes and continues with each new incoming payment.\n\n**Setup:** Select your Qonto credential in the first node. Then add what should happen, for example a message or a row in a table.",
+        "height": 220,
+        "width": 420
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -40,
+        -260
+      ],
+      "id": "new-transactions-note",
+      "name": "Read Me"
+    },
+    {
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyX",
+              "value": 10,
+              "unit": "minutes"
+            }
+          ]
+        },
+        "authentication": "logKey",
+        "event": "transactionCreated",
+        "bankAccountIds": [],
+        "side": "credit",
+        "statuses": [
+          "completed"
+        ],
+        "includes": [
+          "labels"
+        ]
+      },
+      "type": "n8n-nodes-qonto.qontoPollingTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "new-transactions-1",
+      "name": "New Payment"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "a1",
+              "name": "payer",
+              "value": "={{ $json.label }}",
+              "type": "string"
+            },
+            {
+              "id": "a2",
+              "name": "amount",
+              "value": "={{ $json.amount }}",
+              "type": "number"
+            },
+            {
+              "id": "a3",
+              "name": "reference",
+              "value": "={{ $json.reference }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        240,
+        0
+      ],
+      "id": "new-transactions-2",
+      "name": "Keep Important Fields"
+    }
+  ],
+  "connections": {
+    "New Payment": {
+      "main": [
+        [
+          {
+            "node": "Keep Important Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {}
+}

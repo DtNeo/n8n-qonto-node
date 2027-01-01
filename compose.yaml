@@ -1,0 +1,100 @@
+# Local n8n with the nodes of this repository. See CONTRIBUTING.md.
+#
+#   docker compose up                  n8n on http://localhost:5678
+#   docker compose --profile mock up   the same, with a mocked Qonto API as the sandbox
+name: n8n-qonto-dev
+
+x-image: &image n8nio/n8n:${N8N_VERSION:-3.7.6}
+
+services:
+  n8n:
+    image: *image
+    depends_on:
+      build:
+        condition: service_healthy
+      certificate:
+        condition: service_completed_successfully
+      mock:
+        condition: service_healthy
+        # Only if the profile "mock" is active
+        required: false
+    ports:
+      - 127.0.0.1:${N8N_PORT:-5678}:5678
+    environment:
+      # Load the nodes again when the build changes
+      N8N_DEV_RELOAD: 'true'
+      # See "watcher" in dev/build.sh
+      NODE_PATH: /home/node/.n8n/dev/node_modules
+      N8N_DIAGNOSTICS_ENABLED: 'false'
+      N8N_PERSONALIZATION_ENABLED: 'false'
+      # Safari does not store secure cookies for http://localhost
+      N8N_SECURE_COOKIE: 'false'
+      N8N_EDITOR_BASE_URL: http://localhost:${N8N_PORT:-5678}/
+      N8N_WEBHOOK_URL: http://localhost:${N8N_PORT:-5678}/
+      GENERIC_TIMEZONE: ${TZ:-Europe/Berlin}
+      NODE_EXTRA_CA_CERTS: /certificate/cert.pem
+    volumes:
+      - n8n-data:/home/node/.n8n
+      - certificate:/certificate:ro
+      - ./dev/credentials.json:/dev-credentials.json:ro
+
+  # Compiles the nodes into the folder for community nodes of n8n, again on every change
+  build:
+    image: *image
+    init: true
+    entrypoint: [sh, /home/node/repo/dev/build.sh]
+    volumes:
+      # Nothing is written to the repository, so there are no files with a wrong owner
+      - .:/home/node/repo:ro
+      - build:/home/node
+      - n8n-data:/home/node/.n8n
+    healthcheck:
+      test: [CMD, test, -f, /tmp/ready]
+      interval: 2s
+      start_period: 5m
+
+  # Answers in place of the Qonto sandbox, so that the nodes need no special setting
+  mock:
+    profiles: [mock]
+    image: *image
+    init: true
+    entrypoint: [node, --watch, /mock/mock-qonto.js]
+    depends_on:
+      certificate:
+        condition: service_completed_successfully
+    networks:
+      default:
+        aliases: [thirdparty-sandbox.staging.qonto.co]
+    ports:
+      - 127.0.0.1:${MOCK_PORT:-5679}:8080
+    volumes:
+      - ./dev:/mock:ro
+      - certificate:/certificate:ro
+    # Required to listen on port 443 without root
+    sysctls:
+      net.ipv4.ip_unprivileged_port_start: 0
+    healthcheck:
+      test: [CMD, wget, -q, -O, /dev/null, http://127.0.0.1:8080/health]
+      interval: 2s
+      start_period: 30s
+
+  # Creates the certificate of the mock once. It is different on every computer and only n8n trusts it.
+  certificate:
+    image: alpine/openssl:3.5.10
+    entrypoint: [sh, -c]
+    command:
+      - |
+        [ -f /certificate/cert.pem ] && exit
+        openssl req -quiet -x509 -newkey rsa:2048 -nodes -days 3650 -subj "/CN=Qonto mock" \
+          -addext "subjectAltName=DNS:thirdparty-sandbox.staging.qonto.co" \
+          -addext "basicConstraints=critical,CA:FALSE" \
+          -keyout /certificate/key.pem -out /certificate/new.pem
+        chmod 644 /certificate/key.pem
+        mv /certificate/new.pem /certificate/cert.pem
+    volumes:
+      - certificate:/certificate
+
+volumes:
+  n8n-data:
+  build:
+  certificate:

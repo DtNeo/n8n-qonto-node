@@ -1,0 +1,28 @@
+name: Feature request
+description: Suggest an operation, an event or an improvement
+labels: [enhancement]
+body:
+  - type: textarea
+    id: goal
+    attributes:
+      label: What do you want to achieve?
+      description: Describe the workflow you want to build, without real account data.
+    validations:
+      required: true
+  - type: textarea
+    id: solution
+    attributes:
+      label: What should the node do?
+    validations:
+      required: true
+  - type: input
+    id: documentation
+    attributes:
+      label: Link to the Qonto API documentation
+      description: The page at docs.qonto.com, if the API already offers this.
+  - type: checkboxes
+    id: help
+    attributes:
+      label: Contribution
+      options:
+        - label: I would like to work on this myself.

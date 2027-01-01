@@ -1,12 +1,12 @@
 {
   "name": "n8n-nodes-qonto",
-  "version": "0.2.0",
-  "description": "Qonto is a neo-bank. This node give access to all functions of this bank",
+  "version": "3.0.0",
+  "description": "n8n nodes for the Qonto Business API: transactions, receipts, invoices, transfers and triggers",
   "keywords": [
     "n8n-community-node-package"
   ],
   "license": "MIT",
-  "homepage": "",
+  "homepage": "https://github.com/DtNeo/n8n-qonto-node#readme",
   "author": {
     "name": "Dtneo - Aurélien DENOT",
     "email": "aurelien.denot@gmail.com"
@@ -16,16 +16,19 @@
     "url": "https://github.com/DtNeo/n8n-qonto-node.git"
   },
   "engines": {
-    "node": ">=20.15"
+    "node": ">=24"
   },
   "main": "index.js",
   "scripts": {
-    "build": "npx rimraf dist && tsc && gulp build:icons",
+    "build": "node scripts/build-assets.js clean && tsc && node scripts/build-assets.js",
     "dev": "tsc --watch",
     "format": "prettier nodes credentials --write",
     "lint": "eslint nodes credentials package.json",
     "lintfix": "eslint nodes credentials package.json --fix",
-    "prepublishOnly": "npm run build && npm run lint -c .eslintrc.prepublish.js nodes credentials package.json"
+    "test": "npm run build && node --test \"test/**/*.test.js\"",
+    "check:package": "npm run build && node scripts/check-package.js",
+    "check:release": "node scripts/release.js",
+    "prepublishOnly": "npm run lint && npm test"
   },
   "files": [
     "dist"
@@ -37,19 +40,18 @@
       "dist/credentials/QontoOAuth2Api.credentials.js"
     ],
     "nodes": [
-      "dist/nodes/Qonto/Qonto.node.js"
+      "dist/nodes/Qonto/Qonto.node.js",
+      "dist/nodes/Qonto/QontoPollingTrigger.node.js",
+      "dist/nodes/Qonto/QontoTrigger.node.js"
     ]
   },
   "devDependencies": {
-    "@types/lodash": "^4.17.13",
-    "@types/node": "^24.2.1",
-    "@typescript-eslint/parser": "~8.32.0",
-    "eslint": "^8.57.0",
-    "eslint-plugin-n8n-nodes-base": "^1.16.3",
-    "gulp": "^5.0.0",
-    "prettier": "^3.5.3",
-    "rimraf": "^6.0.1",
-    "typescript": "^5.8.2"
+    "@types/node": "^24.19.5",
+    "@typescript-eslint/parser": "^8.79.0",
+    "eslint": "^10.17.0",
+    "eslint-plugin-n8n-nodes-base": "^2.0.0",
+    "prettier": "^3.10.3",
+    "typescript": "~6.0.0"
   },
   "peerDependencies": {
     "n8n-workflow": "*"

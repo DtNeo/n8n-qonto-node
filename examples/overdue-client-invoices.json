@@ -1,0 +1,80 @@
+{
+  "name": "Qonto: overdue client invoices",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Overdue client invoices\nLists all unpaid invoices whose due date has passed, every morning at 8.\n\n**Setup:** Select your Qonto credential in the second node. Then add a reminder, for example an email to yourself.",
+        "height": 220,
+        "width": 420
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -40,
+        -260
+      ],
+      "id": "overdue-client-invoices-note",
+      "name": "Read Me"
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "days",
+              "triggerAtHour": 8
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ],
+      "id": "overdue-client-invoices-1",
+      "name": "Every Morning"
+    },
+    {
+      "parameters": {
+        "authentication": "logKey",
+        "resource": "clientInvoice",
+        "operation": "getAll",
+        "returnAll": true,
+        "filters": {
+          "statuses": [
+            "unpaid"
+          ],
+          "dueBefore": "={{ $today.minus({ days: 1 }) }}"
+        },
+        "sortBy": "created_at:asc"
+      },
+      "type": "n8n-nodes-qonto.qonto",
+      "typeVersion": 3,
+      "position": [
+        240,
+        0
+      ],
+      "id": "overdue-client-invoices-2",
+      "name": "Get Overdue Invoices"
+    }
+  ],
+  "connections": {
+    "Every Morning": {
+      "main": [
+        [
+          {
+            "node": "Get Overdue Invoices",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {}
+}
