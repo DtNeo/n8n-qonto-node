@@ -16,6 +16,7 @@
 - n8n adds the credentials to each request, and IDs are encoded before they become part of a URL.
 - Node.js 24 is now the lowest supported version, as in n8n itself.
 - Development packages are updated. Tests and security checks run on GitHub.
+- For contributors, `docker compose up` starts a local n8n with the nodes from the source code, on request with a mocked Qonto API.
 
 ## 0.2.0 - 2025-08-14
 

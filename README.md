@@ -338,6 +338,51 @@ Every transfer operation has an **Idempotency Key** field. If Qonto receives the
 
 ## Development
 
+### Local n8n with Docker
+
+With [Docker](https://docs.docker.com/get-started/get-docker/) and Docker Compose 2.20 or later, one command starts an n8n that contains the nodes of your working copy. Nothing else has to be installed.
+
+```bash
+docker compose up
+```
+
+1. Open <http://localhost:5678> and create the owner account. It only exists on your computer.
+2. Add a **Qonto** node to a workflow, or import one of the [examples](examples).
+3. Change the code. n8n loads the nodes again within a few seconds and updates the open editor. Type errors appear in the output of `docker compose up`.
+
+Without your own Qonto account, start it with a mocked Qonto API instead and add credentials for it once, in a second terminal:
+
+```bash
+docker compose --profile mock up
+docker compose exec n8n n8n import:credentials --input=/dev-credentials.json
+```
+
+Then select **Qonto mock (API key)** or **Qonto mock (OAuth2)** in the node. The mock replaces the **Sandbox** environment, and its output shows each request.
+
+> [!WARNING]
+> Credentials with the environment **Production** always reach the real Qonto, even while the mock runs.
+
+- **Data:** The mock contains invented accounts, transactions, invoices and more, and accepts changes until it restarts. You find them in `dev/mock-data.js`.
+- **Limits:** The mock covers the common operations and says so if it does not support one. It checks less than Qonto and never asks for an approval in the Qonto app.
+- **Polling trigger:** Publish a workflow with the trigger, wait for its first check, then add a transaction:
+
+  ```bash
+  curl http://localhost:5679/v2/transactions -H "Authorization: mock" \
+    -H "Content-Type: application/json" -d '{"label": "Jane Doe", "amount": 42}'
+  ```
+
+- **Webhook trigger:** It needs an address that Qonto can reach through HTTPS, so it does not work in this setup.
+
+| Command | Purpose |
+| --- | --- |
+| `docker compose --profile mock down` | Stop everything and keep your workflows |
+| `docker compose --profile mock down --volumes` | Stop everything and delete all data of this n8n |
+| `docker compose restart build n8n` | Needed after changes to `package.json` or icons |
+| `N8N_VERSION=latest docker compose up` | Use another version of n8n. Databases cannot go back to an older version |
+| `N8N_PORT=8080 docker compose up` | Use another port, with `MOCK_PORT` for the mock |
+
+### Build and test
+
 You need Node.js 24 or later. CI uses versions 24 and 26.
 
 ```bash
@@ -365,6 +410,7 @@ npm test
 | `nodes/Qonto/shared/` | API requests, pagination, date handling and idempotency keys |
 | `credentials/` | API key and OAuth2 credentials |
 | `examples/` | Example workflows, which the tests check |
+| `compose.yaml`, `dev/` | Local n8n and the mocked Qonto API |
 | `docs/` | Guides for the upgrade from version 2 and for [releases](docs/releasing.md) |
 | `test/` | Automated tests for each version, the trigger and the credentials |
 
