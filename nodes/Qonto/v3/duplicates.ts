@@ -321,3 +321,58 @@ export async function findInternalTransfer(
 		return !payee || toIban(payee) === toIban(payment.iban);
 	});
 }
+
+interface InternationalAmount {
+	side: 'source' | 'target';
+	currency: string;
+	targetCurrency: string;
+}
+
+/**
+ * Find an international transfer. Only the side that the user entered is compared, because the
+ * exchange rate changes the other one.
+ */
+export async function findInternationalTransfer(
+	this: IExecuteFunctions,
+	itemIndex: number,
+	payment: Payment,
+	{ side, currency, targetCurrency }: InternationalAmount,
+): Promise<IDataObject | undefined> {
+	const since = `${getFirstDay.call(this, itemIndex)}T00:00:00.000Z`;
+	const transfers = await qontoRequestAll.call(this, {
+		endpoint: 'international/transfers',
+		key: 'transfers',
+		query: { updated_at_from: since },
+		itemIndex,
+	});
+	const candidates = transfers.filter((transfer) => {
+		const amount = transfer[`${side}_amount`] as IDataObject;
+		return (
+			!isFailed(transfer) &&
+			!(Date.parse(transfer.created_at as string) < Date.parse(since)) &&
+			amount.currency === currency &&
+			(transfer.target_amount as IDataObject).currency === targetCurrency &&
+			toCents(amount.value) === toCents(payment.amount) &&
+			normalize(transfer.reference) === normalize(payment.reference)
+		);
+	});
+	const sameBeneficiary = candidates.find(({ beneficiary_id: id }) => id === payment.beneficiaryId);
+	if (sameBeneficiary || candidates.length === 0) return sameBeneficiary;
+
+	// Another beneficiary can have the same account
+	const beneficiaries = await qontoRequestAll.call(this, {
+		endpoint: 'international/beneficiaries',
+		key: 'beneficiaries',
+		query: { currency: targetCurrency },
+		itemIndex,
+	});
+	const getAccount = (id: unknown): string => {
+		const beneficiary = beneficiaries.find((entry) => entry.id === id);
+		if (!beneficiary) {
+			throw new Error(`There is a transfer with the same amount and reference, but not its beneficiary ${id}`);
+		}
+		return toIban(beneficiary.account_identifier);
+	};
+	const account = getAccount(payment.beneficiaryId);
+	return candidates.find(({ beneficiary_id: id }) => getAccount(id) === account);
+}

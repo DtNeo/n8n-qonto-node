@@ -930,6 +930,84 @@ const OPERATIONS = {
 		request: 'POST recurring_invoices/test-recurringInvoiceId/cancel',
 		response: { recurring_invoice: { id: '1' } },
 	},
+	'internationalTransfer/getAll': {
+		parameters: { filters: { bankAccountId: 'a-1', statuses: ['settled'], updatedAfter: '2027-01-01T00:00:00Z' } },
+		request: 'GET international/transfers',
+		query: { ...page, bank_account_id: 'a-1', status: ['settled'], updated_at_from: '2027-01-01T00:00:00.000Z' },
+		response: list('transfers'),
+	},
+	'internationalTransfer/get': {
+		request: 'GET international/transfers/test-internationalTransferId',
+		response: { transfer: { id: '1' } },
+	},
+	'internationalTransfer/createQuote': {
+		parameters: { currency: 'usd', amount: '110.00' },
+		request: 'POST international/quotes',
+		body: { source_currency: 'EUR', target_currency: 'USD', target_amount: '110.00' },
+		response: { quote: { id: '1' } },
+	},
+	'internationalTransfer/getRequirements': {
+		parameters: { details: '{"reference": "A"}' },
+		request: 'POST international/transfers/requirements',
+		body: { quote_id: 'test-quoteId', target_account_id: 'test-targetAccountId', details: { reference: 'A' } },
+		response: { requirements: [] },
+		output: { requirements: [] },
+	},
+	'internationalTransfer/getCurrencies': {
+		request: 'GET international/currencies',
+		query: { source: 'EUR' },
+		response: { currencies: [{ id: '1' }] },
+	},
+	'internationalTransfer/checkEligibility': {
+		request: 'GET international/eligibility',
+		response: { status: 'STATUS_ELIGIBLE' },
+		output: { status: 'STATUS_ELIGIBLE' },
+	},
+	'internationalBeneficiary/getAll': {
+		parameters: { currency: 'USD' },
+		request: 'GET international/beneficiaries',
+		query: { ...page, currency: 'USD' },
+		response: list('beneficiaries'),
+	},
+	'internationalBeneficiary/create': {
+		parameters: { currency: 'USD', accountType: 'aba', details: '{"accountNumber": "1"}' },
+		request: 'POST international/beneficiaries',
+		body: {
+			quote_id: 'test-quoteId',
+			payload: {
+				currency: 'USD',
+				type: 'aba',
+				details: { accountNumber: '1' },
+				legal_type: 'LEGAL_TYPE_COMPANY',
+				owned_by_customer: false,
+			},
+		},
+		response: { beneficiary: { id: '1' }, quote: { id: 'q' }, target_account_id: 123456 },
+		output: { id: '1', target_account_id: '123456', quote: { id: 'q' } },
+	},
+	'internationalBeneficiary/update': {
+		parameters: { currency: 'USD', details: '' },
+		request: 'PUT international/beneficiaries/test-internationalBeneficiaryId',
+		body: { quote_id: 'test-quoteId', payload: { currency: 'USD', type: 'swift_code', details: {} } },
+		response: { beneficiary: { id: '1' }, target_account_id: 123456 },
+		output: { id: '1', target_account_id: '123456' },
+	},
+	'internationalBeneficiary/delete': {
+		request: 'DELETE international/beneficiaries/test-internationalBeneficiaryId',
+		response: '',
+		output: { deleted: true, id: 'test-internationalBeneficiaryId' },
+	},
+	'internationalBeneficiary/getRequirements': {
+		parameters: { currency: 'USD', additionalFields: { accountType: 'aba', internationalBeneficiaryId: 'b-1' } },
+		request: 'POST international/beneficiaries/requirements',
+		body: {
+			quote_id: 'test-quoteId',
+			beneficiary_id: 'b-1',
+			payload: { currency: 'USD', legal_type: 'LEGAL_TYPE_COMPANY', details: {}, type: 'aba' },
+		},
+		response: { requirements: [] },
+		output: { requirements: [] },
+	},
 };
 
 /** Operations with several requests, which have their own test files. */
@@ -939,6 +1017,7 @@ const TESTED_ELSEWHERE = [
 	'card/createMany',
 	'card/updateOptions',
 	'client/update',
+	'internationalTransfer/create',
 	'paymentLink/createForInvoice',
 	'recurringInvoice/update',
 	'recurringTransfer/create',

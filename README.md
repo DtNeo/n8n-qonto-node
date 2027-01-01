@@ -105,6 +105,7 @@ Scopes for each task:
 | Create and change suppliers and supplier invoices | `supplier_invoice.write` |
 | Transfer money between your own accounts | `internal_transfer.write` |
 | Transfer money to others once, regularly or in bulk, and add, change or delete beneficiaries | `payment.write` |
+| Get quotes for international transfers and send them, and add, change or delete international beneficiaries | `international_transfer.write` |
 | Trust beneficiaries | `beneficiary.trust` |
 | Create transfer requests | `request_transfers.write` |
 | Create card requests | `request_cards.write` |
@@ -179,6 +180,8 @@ The names below match the n8n editor. New nodes use version 3.1, which differs f
 | Credit Note | Get Many, Get, Create, Download, Send by Email |
 | Insurance Contract | Get ¹, Create ¹, Update ¹, Upload Document ¹, Delete Document ¹ |
 | Internal Transfer | Create |
+| International Beneficiary | Get Many ¹, Create ¹, Update ¹, Delete ¹, Get Requirements ¹ |
+| International Transfer | Get Many ¹, Get ¹, Create ¹, Create Quote ¹, Get Requirements ¹, Get Currencies ¹, Check Eligibility ¹ |
 | Invoicing Settings | Get, Update, Get E-Invoicing Status |
 | Label | Get Many, Get |
 | Member | Get Many, Get Own ¹, Invite ¹ |
@@ -305,7 +308,8 @@ An AI agent in n8n can use the node as a tool, for example to look up transactio
 
 | Resource | Operations that agents cannot use |
 | --- | --- |
-| SEPA Transfer, Bulk Transfer, Recurring Transfer, Internal Transfer | Create |
+| SEPA Transfer, Bulk Transfer, Recurring Transfer, Internal Transfer, International Transfer | Create |
+| International Beneficiary | Create, Update |
 | Request | Approve |
 | Beneficiary | Trust |
 | Bank Account | Create, Close |
@@ -350,13 +354,29 @@ For workflows that run without a person:
 
 Transfers above 30,000 euros need an attachment. Use **Internal Transfer** between your own accounts.
 
+### International transfers
+
+**International Transfer > Create** sends money in another currency or to a country outside of SEPA. It needs OAuth2 with the scopes `international_transfer.write` and `organization.read`. Qonto marks these endpoints as beta, so they may change.
+
+Before the first transfer to somebody:
+
+1. **Check Eligibility** shows whether Qonto allows international transfers for your organization. Qonto has to approve it first.
+2. **Create Quote** returns the exchange rate, the fees and a `quote_id`.
+3. **International Beneficiary > Get Requirements** returns the bank details that the country needs. Enter them in **International Beneficiary > Create**.
+4. Keep the `id` and the `target_account_id` from the output. Qonto does not show the second one in lists. If you lost it, **Update** returns it again.
+5. **International Transfer > Get Requirements** shows whether the transfer needs more data, such as its purpose.
+
+After that, **Create** is enough for each transfer. It gets a new quote, so the exchange rate and the fees are those of that moment, and the output contains them. Set a **Maximum Cost (EUR)** to send nothing if it gets too expensive. Qonto may ask for an approval in the Qonto app, and the node waits for it.
+
+If your organization needs a second person to approve transfers of this amount, Qonto refuses the transfer with `payment_policy_approval_required`. Make it in the Qonto app instead.
+
 ### Avoiding double transfers
 
 Two things protect you: the node looks for an earlier transfer, and Qonto recognizes repeated requests.
 
 #### Looking for an earlier transfer
 
-Before **SEPA Transfer**, **Bulk Transfer**, **Recurring Transfer** and **Internal Transfer > Create** send money, the node looks for a transfer with the same payee, amount and reference. **If the Transfer Already Exists** decides what happens then:
+Before **SEPA Transfer**, **Bulk Transfer**, **Recurring Transfer**, **Internal Transfer** and **International Transfer > Create** send money, the node looks for a transfer with the same payee, amount and reference. **If the Transfer Already Exists** decides what happens then:
 
 | Option | Effect |
 | --- | --- |
@@ -371,6 +391,7 @@ Before **SEPA Transfer**, **Bulk Transfer**, **Recurring Transfer** and **Intern
 - **If the node cannot check, it sends nothing.** With OAuth2, it needs the scope `organization.read`. It also stops while Qonto is still creating the transfers of a bulk transfer.
 - **Equal items in one run** are sent once.
 - **Bulk transfers** leave out the transfers that exist, and list them under `duplicates`.
+- **International transfers** are compared by the amount you enter, because the exchange rate changes the other one.
 - **Recurring transfers** are compared with those that are still running and have the same frequency, regardless of their age.
 
 The check has limits:
@@ -390,7 +411,7 @@ Every transfer operation has an **Idempotency Key** field. If Qonto receives the
 
 ## Known limitations
 
-- **Not available:** International transfers, terminals and direct debits. Use the n8n **HTTP Request** node with the Qonto credential for these.
+- **Not available:** Terminals and direct debits. Use the n8n **HTTP Request** node with the Qonto credential for these.
 - **Sandbox:** The Qonto sandbox requires a staging token from the Developer Portal, which you enter in the credential. The node sends it with every request. Connecting an OAuth2 credential to the sandbox probably still fails, because n8n cannot add this token when it requests the access token. This was not tested.
 
 ## Contributing

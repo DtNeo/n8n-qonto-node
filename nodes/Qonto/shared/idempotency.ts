@@ -72,3 +72,11 @@ export class IdempotencyKeys {
 		return String(this.context.getNodeParameter(this.parameterName, itemIndex, '') ?? '').trim();
 	}
 }
+
+/** Convert a key to a UUID, which some endpoints need. The same key always leads to the same UUID. */
+export function toUuid(key: string): string {
+	if (/^[\da-f]{8}(-[\da-f]{4}){3}-[\da-f]{12}$/i.test(key)) return key;
+	const hash = createHash('sha256').update(key).digest('hex');
+	const variant = ((parseInt(hash[16], 16) & 0x3) | 0x8).toString(16);
+	return [hash.slice(0, 8), hash.slice(8, 12), `8${hash.slice(13, 16)}`, variant + hash.slice(17, 20), hash.slice(20, 32)].join('-');
+}
