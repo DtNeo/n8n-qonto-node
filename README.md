@@ -199,6 +199,7 @@ The names below match the n8n editor. New nodes use version 3.1, which differs f
 
 ¹ Requires OAuth2.
 
+- **Simplify:** The **Get** and **Get Many** operations of bank accounts, beneficiaries, clients, client invoices, credit notes, members, quotes, recurring invoices, SEPA transfers, suppliers, supplier invoices and transactions can return only the most important fields. The fields keep their names.
 - **Lists with a search:** You select clients, suppliers, beneficiaries, client invoices and supplier invoices from a list, or enter their ID. In expressions, use the ID. Nodes of version 3 only have a field for the ID.
 - **Files:** The **Get** operations of attachments, statements, client invoices, quotes and supplier invoices can add the file to the output with **Download File**.
 - **Dates:** A date without a time zone is read in the time zone of the workflow.
@@ -315,6 +316,7 @@ An AI agent in n8n can use the node as a tool, for example to look up transactio
 - **Transfers:** An agent can use **Request > Create Transfer Request**. Somebody then checks and approves the transfer in the Qonto app.
 - **Other changes are possible**, for example to clients, suppliers and their IBAN, or invoices. Only connect the operations that the agent needs, and let n8n ask a person before it runs a tool that changes something.
 - **Workflows as tools:** The lock does not apply to a normal **Qonto** node in a workflow that an agent starts.
+- **Shorter answers:** Turn on **Simplify**, so that the model has less to read and fewer personal details leave n8n.
 - **Limit the credential:** With OAuth2, leave out scopes such as `payment.write`. An API key always allows internal transfers.
 
 ## Making transfers safely
@@ -358,7 +360,7 @@ Before **SEPA Transfer**, **Bulk Transfer**, **Recurring Transfer** and **Intern
 
 | Option | Effect |
 | --- | --- |
-| Do Not Send, Return the Earlier One | The output is the earlier transfer with `"duplicate": true`. A new transfer has `"duplicate": false` |
+| Do Not Send, Return the Earlier One | The output is the earlier transfer with `"duplicate": true`. A new transfer has `"duplicate": false`. For an internal transfer, the output is its transaction |
 | Do Not Send, Stop With an Error | The workflow stops, or continues with the error if you set this in n8n |
 | Send Anyway | The node does not look |
 
