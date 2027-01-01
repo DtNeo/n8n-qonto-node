@@ -5,6 +5,7 @@
 ### Fixed
 
 - **Statement > Get Many** works with the filters **Period After** and **Period Before**. Before, Qonto rejected the format of the dates. Each filter now also works without the other.
+- The installation command in the README no longer installs parts of n8n next to the node. Together with some other community packages, they kept n8n from starting.
 
 ## 3.0.0 - 2027-01-01
 
