@@ -2,6 +2,7 @@ import {
 	IDataObject,
 	IExecuteFunctions,
 	INodeExecutionData,
+	INodeProperties,
 	INodeType,
 	INodeTypeBaseDescription,
 	INodeTypeDescription,
@@ -9,6 +10,7 @@ import {
 } from 'n8n-workflow';
 
 import { IdempotencyKeys } from '../shared';
+import { stopIfLocked, withoutLockedOperations } from './agents';
 import { SentPayments } from './duplicates';
 import * as listSearch from './listSearch';
 import * as loadOptions from './loadOptions';
@@ -16,6 +18,18 @@ import { buildProperties } from './properties';
 import { resources } from './resources';
 import { ExecutionState } from './types';
 import { toVersion3 } from './version3';
+
+const authenticationField: INodeProperties = {
+	displayName: 'Authentication',
+	name: 'authentication',
+	type: 'options',
+	options: [
+		{ name: 'API Key', value: 'logKey' },
+		{ name: 'OAuth2', value: 'oAuth2' },
+	],
+	default: 'logKey',
+	description: 'An API key covers most operations. OAuth2 is needed for actions such as SEPA transfers.',
+};
 
 const getVersionDescription = (version: number): Partial<INodeTypeDescription> => ({
 	version,
@@ -34,20 +48,12 @@ const getVersionDescription = (version: number): Partial<INodeTypeDescription> =
 			displayOptions: { show: { authentication: ['oAuth2'] } },
 		},
 	],
-	properties: [
-		{
-			displayName: 'Authentication',
-			name: 'authentication',
-			type: 'options',
-			options: [
-				{ name: 'API Key', value: 'logKey' },
-				{ name: 'OAuth2', value: 'oAuth2' },
-			],
-			default: 'logKey',
-			description: 'An API key covers most operations. OAuth2 is needed for actions such as SEPA transfers.',
-		},
-		...(version === 3 ? buildProperties(resources).map(toVersion3) : buildProperties(resources)),
-	],
+	properties:
+		version === 3
+			? [authenticationField, ...buildProperties(resources)].map(toVersion3)
+			: [authenticationField, ...buildProperties(resources, withoutLockedOperations(resources))],
+	// An AI agent can use the node from version 3.1 on
+	...(version > 3 && { usableAsTool: true as const }),
 });
 
 const isItem = (result: IDataObject | INodeExecutionData): result is INodeExecutionData =>
@@ -77,6 +83,7 @@ export class QontoV3 implements INodeType {
 			);
 		}
 
+		stopIfLocked.call(this, operation);
 		if (operation.needsOAuth2 && this.getNodeParameter('authentication', 0) !== 'oAuth2') {
 			throw new NodeOperationError(
 				this.getNode(),

@@ -35,7 +35,10 @@ export const recurringInvoice: Resource = {
 		validate,
 		update,
 		change('suspend', 'Suspend', 'Create no invoices until somebody reactivates it. Skipped invoices are not created later.'),
-		change('reactivate', 'Reactivate', 'Continue with the next invoice after a suspension'),
+		{
+			...change('reactivate', 'Reactivate', 'Continue with the next invoice after a suspension'),
+			isLockedForAgents: true,
+		},
 		change('cancel', 'Cancel', 'Stop all future invoices. This cannot be undone.'),
 	],
 };

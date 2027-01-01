@@ -105,6 +105,6 @@ Version 2 of the node only receives fixes, because existing workflows depend on 
 3. Add the operation to the table under [Version 3](README.md#version-3) in the README. A test compares the lists of operations and events with the code.
 4. If it is useful for trying the operation, add it to the mocked Qonto API in `dev/mock-qonto.js`.
 
-Use the [Qonto API documentation](https://docs.qonto.com/) as the source for fields and limits. An operation that moves money needs an idempotency key and the check for an earlier transfer, see `nodes/Qonto/v3/resources/transfer/create.ts`.
+Use the [Qonto API documentation](https://docs.qonto.com/) as the source for fields and limits. An operation that moves money needs an idempotency key and the check for an earlier transfer, see `nodes/Qonto/v3/resources/transfer/create.ts`. Also set `isLockedForAgents`, so that AI agents cannot use it.
 
 If a change would affect saved nodes, for example a new default, apply it to version 3.1 only, see `nodes/Qonto/v3/version3.ts`. Use the fields in `nodes/Qonto/v3/searchFields.ts` for clients, suppliers, beneficiaries and invoices.

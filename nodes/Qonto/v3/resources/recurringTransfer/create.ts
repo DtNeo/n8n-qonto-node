@@ -19,6 +19,7 @@ import { Operation } from '../../types';
 export const create: Operation = {
 	name: 'Create',
 	value: 'create',
+	isLockedForAgents: true,
 	action: 'Create a recurring transfer',
 	description:
 		'Send the same amount regularly. The node checks the name of the payee, and you have to confirm this in the Qonto app.',

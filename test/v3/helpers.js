@@ -40,13 +40,14 @@ const wrapError = (status, errors) =>
 	});
 
 /** Run the node with mocked HTTP. Tests of version 3 show that saved nodes keep their behavior. Returns the requests it sent and its output items. */
-async function runNode(itemParameters, { respond = () => ({}), continueOnFail = false, credentials, executionId = '1', runIndex = 0, version = 3 } = {}) {
+async function runNode(itemParameters, { respond = () => ({}), continueOnFail = false, credentials, executionId = '1', runIndex = 0, version = 3, mode = 'manual', nodeType = 'n8n-nodes-qonto.qonto' } = {}) {
 	const parameters = [itemParameters].flat().map((values) => buildParameters(values, nodes[version].description));
 	const requests = [];
 	const downloads = [];
 	const context = {
 		getInputData: () => parameters.map(() => ({ json: {} })),
-		getNode: () => ({ id: 'node', name: 'Qonto', type: 'qonto', typeVersion: version, parameters: {} }),
+		getNode: () => ({ id: 'node', name: 'Qonto', type: nodeType, typeVersion: version, parameters: {} }),
+		getMode: () => mode,
 		getExecutionId: () => executionId,
 		getInstanceId: () => 'instance',
 		getWorkflow: () => ({ id: 'workflow' }),

@@ -71,6 +71,7 @@ const updateFields = (options: Operation['fields']): Operation['fields'][number]
 export const updateLimits: Operation = {
 	name: 'Update Limits',
 	value: 'updateLimits',
+	isLockedForAgents: true,
 	action: 'Update the limits of a card',
 	description: 'Change how much a card can spend. Qonto asks you to confirm this in the Qonto app.',
 	needsOAuth2: true,
@@ -100,6 +101,7 @@ export const updateLimits: Operation = {
 export const updateOptions: Operation = {
 	name: 'Update Options',
 	value: 'updateOptions',
+	isLockedForAgents: true,
 	action: 'Update the options of a card',
 	description: 'Allow or block cash, contactless, online and foreign payments, and keep the other options',
 	needsOAuth2: true,
@@ -118,6 +120,7 @@ export const updateOptions: Operation = {
 export const updateRestrictions: Operation = {
 	name: 'Update Restrictions',
 	value: 'updateRestrictions',
+	isLockedForAgents: true,
 	action: 'Update the restrictions of a card',
 	description: 'Change the days and the categories for which the card works',
 	needsOAuth2: true,

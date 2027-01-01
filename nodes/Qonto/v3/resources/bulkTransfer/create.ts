@@ -121,6 +121,7 @@ async function withoutDuplicates(
 export const create: Operation = {
 	name: 'Create',
 	value: 'create',
+	isLockedForAgents: true,
 	action: 'Create a bulk transfer',
 	description:
 		'Send up to 400 transfers with one approval. The node checks all names first and sends nothing if one of them is wrong.',
