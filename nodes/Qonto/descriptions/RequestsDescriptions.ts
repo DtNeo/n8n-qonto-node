@@ -85,7 +85,7 @@ export const requestsOperations: INodeProperties[] = [
 			type: 'string',
 			placeholder: 'settled',
 			default: '',
-			description: 'Allowed values: pending, approved, canceled, declined (no combinaison possible yet)',
+			description: 'Allowed values: pending, approved, canceled, declined (combinations are not supported yet)',
 		},
 		{
 			displayName: 'Request_type',

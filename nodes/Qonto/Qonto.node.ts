@@ -567,7 +567,7 @@ if (resource === 'organizations') {
 			query.include_external_accounts = 'true';
 		}
 
-		// Appel de l'API
+		// Call the API
 		responseData = await qontoApiRequest.call(
 			this,
 			headers,
@@ -681,8 +681,8 @@ if (resource === 'transactions') {
 
 		if (identifierType === 'bankAccountId') {
 				const bankAccountId = this.getNodeParameter('bankAccountId', i) as string;
-				query.bank_account_id = bankAccountId; // Note : l'API attend bank_account_id (avec underscore)
-		} else { // 'iban' est le défaut
+				query.bank_account_id = bankAccountId; // Note: the API expects bank_account_id (with underscores)
+		} else { // 'iban' is the default
 				const iban = this.getNodeParameter('iban', i) as string;
 				query.iban = iban;
 		}

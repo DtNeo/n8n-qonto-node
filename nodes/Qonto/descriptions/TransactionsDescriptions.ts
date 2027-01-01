@@ -185,7 +185,7 @@ export const transactionsOperations: INodeProperties[] = [
 			type: 'string',
 			placeholder: 'transfer',
 			default: '',
-			description: 'Card, transfer or income (no combinaison possible yet)',
+			description: 'Card, transfer or income (combinations are not supported yet)',
 		},
 		{
 			displayName: 'Settled_at_from',
@@ -224,7 +224,7 @@ export const transactionsOperations: INodeProperties[] = [
 			type: 'string',
 			placeholder: 'settled',
 			default: '',
-			description: 'Allowed values: pending, declined, completed (no combinaison possible yet)',
+			description: 'Allowed values: pending, declined, completed (combinations are not supported yet)',
 		},
 		{
 			displayName: 'Updated_at_from',

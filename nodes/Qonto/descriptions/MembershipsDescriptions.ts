@@ -91,7 +91,7 @@ export const membershipsOperations: INodeProperties[] = [
 	name: 'id',
 	type: 'string',
 	default: '',
-	description: 'Incomplet API Qonto',
+	description: 'Incomplete in the Qonto API',
 	displayOptions: {
 		show: {
 			resource: [

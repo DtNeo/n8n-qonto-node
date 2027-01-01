@@ -1,4 +1,4 @@
-## Realase version
+## Release version
 
 ## What's New in Version 0.2.0
 
@@ -36,25 +36,25 @@ Follow the [installation guide](https://docs.n8n.io/integrations/community-nodes
 
 ### login:key
 
-Find it on your our qonto account.
+You can find it in your Qonto account.
 [API documentation](https://api-doc.qonto.com/docs/business-api/72b66de24898e-introduction)
 
 ### Oauth2
 
-Portal Connect Partners : https://getqonto.atlassian.net/servicedesk/customer/portal/5
+Connect partner portal: https://getqonto.atlassian.net/servicedesk/customer/portal/5
 
 ## Usage
 
-You will be able to have all basics informations: 
-- Organization and its bank_accounts (balance too !),
-- Beneficiaires,
+You can access all the basic information:
+- Organization and its bank_accounts (including balances)
+- Beneficiaries
 - Labels
 - Memberships
 - Transactions
-- And more 
+- And more
 
-WIth Connexion Oauth2 you can do more:
-Create transactions, upload attachment, changes beneficiaire and even autorize and refuse request transaction !
+With an OAuth2 connection you can do more:
+create transfers, upload attachments, manage beneficiaries, and even approve or decline requests.
 
 
 ## Resources

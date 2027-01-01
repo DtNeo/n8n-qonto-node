@@ -5,7 +5,7 @@ import {
 export const beneficiariesOperations: INodeProperties[] = [
 
 // ------------------------
-//      BENEFICIAIRIES
+//      BENEFICIARIES
 // ------------------------
 
 	{
@@ -43,7 +43,7 @@ export const beneficiariesOperations: INodeProperties[] = [
 	},
 
 // ------------------------
-//      BENEFICIAIRIES - List beneficiaries
+//      BENEFICIARIES - List beneficiaries
 // ------------------------
 
 	{
@@ -145,7 +145,7 @@ export const beneficiariesOperations: INodeProperties[] = [
 	},
 
 // ------------------------
-//      BENEFICIAIRIES - Show beneficiary
+//      BENEFICIARIES - Show beneficiary
 // ------------------------
 	{
 		displayName: 'ID',
@@ -168,7 +168,7 @@ export const beneficiariesOperations: INodeProperties[] = [
 	},
 
 // ------------------------
-//      BENEFICIAIRIES - Untrust a list of beneficiaries
+//      BENEFICIARIES - Untrust a list of beneficiaries
 // ------------------------
 
 	{
