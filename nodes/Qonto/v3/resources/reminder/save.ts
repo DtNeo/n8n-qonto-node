@@ -3,6 +3,7 @@ import { IDataObject, NodeOperationError } from 'n8n-workflow';
 import { encodePathSegment, qontoRequest } from '../../../shared';
 import { readText } from '../../operations';
 import { toList } from '../../payments';
+import { readId } from '../../searchFields';
 import { Operation } from '../../types';
 import { clientIdField } from '../client/fields';
 import { copyField, recipientsField, reminderIdField, rulesField, toRules } from './fields';
@@ -26,7 +27,7 @@ export const create: Operation = {
 		},
 	],
 	async execute(itemIndex) {
-		const clientId = readText(this, 'clientId', itemIndex);
+		const clientId = readId(this, 'clientId', itemIndex);
 		const rules = toRules.call(this, this.getNodeParameter('rules', itemIndex), itemIndex);
 
 		// Qonto replaces existing reminders without a warning

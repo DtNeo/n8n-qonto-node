@@ -26,7 +26,8 @@ function buildParameters({ resource, operation, ...overrides }, { properties } =
 		added = false;
 		for (const property of properties) {
 			if (property.name in values || !isVisible(property, values)) continue;
-			values[property.name] = property.required && !property.default ? `test-${property.name}` : property.default;
+			const isMissing = property.required && !(property.default?.value ?? property.default);
+			values[property.name] = isMissing ? `test-${property.name}` : property.default;
 			added = true;
 		}
 	}

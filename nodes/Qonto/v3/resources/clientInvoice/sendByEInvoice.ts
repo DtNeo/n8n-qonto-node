@@ -1,4 +1,5 @@
 import { encodePathSegment, qontoRequest } from '../../../shared';
+import { readId } from '../../searchFields';
 import { Operation } from '../../types';
 import { clientInvoiceIdField } from './fields';
 
@@ -9,7 +10,7 @@ export const sendByEInvoice: Operation = {
 	description: 'Let Qonto send the invoice through the e-invoicing network',
 	fields: [clientInvoiceIdField],
 	async execute(itemIndex) {
-		const id = this.getNodeParameter('clientInvoiceId', itemIndex) as string;
+		const id = readId(this, 'clientInvoiceId', itemIndex);
 		await qontoRequest.call(this, {
 			method: 'POST',
 			endpoint: `client_invoices/${encodePathSegment(id)}/send_by_einvoice`,

@@ -4,6 +4,7 @@ import { qontoRequestAll, toCalendarDate } from '../shared';
 import { parseJson } from './documents';
 import { withoutEmpty } from './fields';
 import { Payee, readIban, toList } from './payments';
+import { beneficiaryField, toId } from './searchFields';
 
 /** A list of transfers that are sent or requested together. */
 
@@ -34,13 +35,11 @@ export const transferListFields: INodeProperties[] = [
 				name: 'transfer',
 				values: [
 					{ displayName: 'Amount (EUR)', name: 'amount', type: 'string', required: true, default: '', placeholder: 'e.g. 1250.50' },
-					{
-						displayName: 'Beneficiary ID',
+					beneficiaryField({
 						name: 'beneficiary_id',
-						type: 'string',
-						default: '',
-						description: 'If you enter it, leave the name and the IBAN empty',
-					},
+						required: false,
+						description: 'If you select one, leave the name and the IBAN empty',
+					}),
 					{ displayName: 'Payee IBAN', name: 'iban', type: 'string', default: '' },
 					{ displayName: 'Payee Name', name: 'name', type: 'string', default: '' },
 					{
@@ -103,7 +102,7 @@ export async function readTransfers(this: IExecuteFunctions, itemIndex: number):
 		if (!/^\d+(\.\d{1,2})?$/.test(amount) || Number(amount) <= 0) fail(`"${amount}" is not a valid amount`);
 		if (!text('reference')) fail('The reference is missing');
 
-		const beneficiaryId = text('beneficiary_id');
+		const beneficiaryId = toId(entry?.beneficiary_id);
 		if (beneficiaryId && (text('name') || text('iban'))) {
 			fail('Enter either a beneficiary ID, or a name and an IBAN');
 		}

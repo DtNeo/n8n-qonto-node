@@ -9,6 +9,7 @@ import {
 	itemsFields,
 	otherFieldsField,
 } from '../../documents';
+import { readId } from '../../searchFields';
 import { Operation } from '../../types';
 import { clientInvoiceIdField } from '../clientInvoice/fields';
 
@@ -55,7 +56,7 @@ export const create: Operation = {
 			method: 'POST',
 			endpoint: 'credit_notes',
 			body: {
-				invoice_id: this.getNodeParameter('clientInvoiceId', itemIndex) as string,
+				invoice_id: readId(this, 'clientInvoiceId', itemIndex),
 				issue_date: toCalendarDate(this.getNodeParameter('issueDate', itemIndex), this.getTimezone()),
 				reason: this.getNodeParameter('reason', itemIndex) as string,
 				currency,

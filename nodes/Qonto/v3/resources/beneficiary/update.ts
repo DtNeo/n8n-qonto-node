@@ -2,6 +2,7 @@ import { IDataObject, NodeOperationError } from 'n8n-workflow';
 
 import { encodePathSegment, qontoRequest } from '../../../shared';
 import { withoutEmpty } from '../../fields';
+import { readId } from '../../searchFields';
 import { Operation } from '../../types';
 import { activityTagField, beneficiaryIdField, emailField } from './fields';
 
@@ -27,7 +28,7 @@ export const update: Operation = {
 		},
 	],
 	async execute(itemIndex) {
-		const id = this.getNodeParameter('beneficiaryId', itemIndex) as string;
+		const id = readId(this, 'beneficiaryId', itemIndex);
 		const endpoint = `sepa/beneficiaries/${encodePathSegment(id)}`;
 		const changes = withoutEmpty(this.getNodeParameter('updateFields', itemIndex) as IDataObject);
 		if (Object.keys(changes).length === 0) {

@@ -1,4 +1,5 @@
 import { encodePathSegment, qontoRequest, toCalendarDate } from '../../../shared';
+import { readId } from '../../searchFields';
 import { Operation } from '../../types';
 import { clientInvoiceIdField } from './fields';
 
@@ -18,7 +19,7 @@ export const markAsPaid: Operation = {
 		},
 	],
 	async execute(itemIndex) {
-		const id = this.getNodeParameter('clientInvoiceId', itemIndex) as string;
+		const id = readId(this, 'clientInvoiceId', itemIndex);
 		const date = this.getNodeParameter('paymentDate', itemIndex);
 		const { client_invoice: invoice } = await qontoRequest.call(this, {
 			method: 'POST',

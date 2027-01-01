@@ -1,4 +1,5 @@
 import { encodePathSegment, qontoRequest } from '../../../shared';
+import { readId } from '../../searchFields';
 import { Operation } from '../../types';
 import { clientIdField } from './fields';
 
@@ -9,7 +10,7 @@ export const remove: Operation = {
 	description: 'Delete a client permanently',
 	fields: [clientIdField],
 	async execute(itemIndex) {
-		const id = this.getNodeParameter('clientId', itemIndex) as string;
+		const id = readId(this, 'clientId', itemIndex);
 		await qontoRequest.call(this, {
 			method: 'DELETE',
 			endpoint: `clients/${encodePathSegment(id)}`,

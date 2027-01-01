@@ -3,6 +3,7 @@ import { IDataObject, NodeOperationError } from 'n8n-workflow';
 import { encodePathSegment, qontoRequest } from '../../../shared';
 import { withoutEmpty } from '../../fields';
 import { isIban } from '../../payments';
+import { readId } from '../../searchFields';
 import { Operation } from '../../types';
 import { detailsField, toSupplier } from './fields';
 import { supplierIdField } from './get';
@@ -36,7 +37,7 @@ export const update: Operation = {
 		detailsField('Update Fields', 'Add Field'),
 	],
 	async execute(itemIndex) {
-		const endpoint = `suppliers/${encodePathSegment(this.getNodeParameter('supplierId', itemIndex) as string)}`;
+		const endpoint = `suppliers/${encodePathSegment(readId(this, 'supplierId', itemIndex))}`;
 		const changes = toSupplier(this.getNodeParameter('details', itemIndex) as IDataObject);
 
 		// Qonto clears every field that is missing from an update, so start with the current values

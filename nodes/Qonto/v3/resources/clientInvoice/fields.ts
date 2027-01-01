@@ -1,13 +1,9 @@
 import { INodeProperties } from 'n8n-workflow';
 
 import { globalDiscountField, otherFieldsField } from '../../documents';
-import { idField } from '../../fields';
+import { clientInvoiceField } from '../../searchFields';
 
-export const clientInvoiceIdField = idField(
-	'Client Invoice ID',
-	'clientInvoiceId',
-	'The UUID of the client invoice',
-);
+export const clientInvoiceIdField = clientInvoiceField();
 
 /** Editor names of the optional fields and their names in the Qonto API. */
 export const DATES = { performanceStart: 'performance_start_date', performanceEnd: 'performance_end_date' };
