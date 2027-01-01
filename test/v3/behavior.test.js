@@ -76,17 +76,34 @@ test('filters are sent with the parameter names of Qonto', async () => {
 	assert.equal(requests[0].arrayFormat, 'brackets');
 });
 
-test('statement periods are sent as calendar dates of the workflow time zone', async () => {
+const listStatements = async (filters) => {
 	const { requests } = await runNode(
-		{
-			resource: 'statement',
-			operation: 'getAll',
-			filters: { periodAfter: '2026-12-31T23:00:00.000Z', periodBefore: '2027-03-31' },
-		},
+		{ resource: 'statement', operation: 'getAll', filters },
 		{ respond: () => ({ statements: [], meta: { current_page: 1, total_pages: 0 } }) },
 	);
-	assert.equal(requests[0].qs.period_from, '2027-01-01');
-	assert.equal(requests[0].qs.period_to, '2027-03-31');
+	return requests[0].qs;
+};
+
+test('statement periods are sent as months of the workflow time zone', async () => {
+	const query = await listStatements({
+		periodAfter: '2026-12-31T23:00:00.000Z',
+		periodBefore: '2027-03-31',
+	});
+	assert.equal(query.period_from, '01-2027');
+	assert.equal(query.period_to, '03-2027');
+});
+
+test('a single limit of the statement period is completed, because Qonto ignores it otherwise', async () => {
+	const after = await listStatements({ periodAfter: '2026-07-15' });
+	assert.equal(after.period_from, '07-2026');
+	assert.equal(after.period_to, '12-2099');
+
+	const before = await listStatements({ periodBefore: '2026-07-15' });
+	assert.equal(before.period_from, '01-1970');
+	assert.equal(before.period_to, '07-2026');
+
+	const all = await listStatements({});
+	assert.ok(!('period_from' in all) && !('period_to' in all));
 });
 
 test('an error of Qonto is shown with its details', async () => {

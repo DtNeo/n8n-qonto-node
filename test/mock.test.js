@@ -92,6 +92,22 @@ test('the mock filters, sorts and divides transactions into pages', async () => 
 	assert.equal(recent.length, 5);
 });
 
+test('the mock filters statements by month, like Qonto', async () => {
+	const list = (filters) => run('statement', 'getAll', { returnAll: true, filters });
+	const [newest] = await list({});
+	const [month, year] = newest.period.split('-');
+	const limit = `${year}-${month}-15`;
+
+	const since = await list({ periodAfter: limit });
+	assert.deepEqual([...new Set(since.map(({ period }) => period))], [newest.period]);
+	assert.equal((await list({ periodBefore: limit })).length, (await list({})).length);
+
+	await assert.rejects(
+		respond({ method: 'GET', path: 'statements', qs: { period_from: limit } }),
+		/period_from is in invalid format/,
+	);
+});
+
 test('the mock keeps changes', async () => {
 	const bankAccountId = await getFirstId('bankAccount');
 	const [{ id: transactionId }] = await run('transaction', 'getAll', { bankAccountId, returnAll: true });
