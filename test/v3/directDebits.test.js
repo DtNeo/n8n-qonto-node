@@ -89,6 +89,11 @@ for (const [name, changes, collections, expected] of [
 	});
 }
 
+test('an earlier direct debit is found with the reference that Qonto stored', async () => {
+	const directDebits = [{ ...earlier, reference: 'Rucklage Strasse' }];
+	assert.equal((await run({ reference: 'Rücklage; Straße' }, { directDebits })).sent.length, 0);
+});
+
 test('nothing is collected twice within a run', async () => {
 	const { sent, output } = await run([{}, {}]);
 	assert.equal(sent.length, 1);

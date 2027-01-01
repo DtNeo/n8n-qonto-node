@@ -404,6 +404,7 @@ Before **SEPA Transfer**, **Bulk Transfer**, **Recurring Transfer**, **Internal 
 
 - **Turned on for new nodes.** Nodes from before 3.1 stay on **Send Anyway** until you select another option.
 - **Use a different reference for each payment**, for example the invoice number. Otherwise, the node takes a second, intended transfer with the same amount for a duplicate. This also applies to internal transfers, for example if you put VAT aside for each payment.
+- **Accents and special characters make no difference.** Qonto stores `Rücklagen; März` as `Rucklagen Marz`, so the node ignores such differences, and also capital letters and punctuation. Digits have to match: `1-12` and `11-2` are different. Of references with more than 99 characters, Qonto may only store the beginning, so put the invoice number there.
 - **Look Back (Days)** sets how old an earlier transfer can be, 14 days by default. Scheduled transfers always count. Choose fewer days than lie between two transfers with the same reference.
 - **Declined and canceled transfers** do not count.
 - **If the node cannot check, it sends nothing.** With OAuth2, it needs the scope `organization.read`. It also stops while Qonto is still creating the transfers of a bulk transfer.

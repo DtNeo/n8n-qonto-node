@@ -124,6 +124,11 @@ for (const [name, changes, expected] of [
 	});
 }
 
+test('an earlier transfer is found with the reference that Qonto stored', async () => {
+	const transfers = [{ ...earlier, reference: 'Rucklage Strasse' }];
+	assert.equal((await run({ reference: 'Rücklage; Straße' }, { transfers })).payments.length, 0);
+});
+
 test('the same transfer is sent once within a run', async () => {
 	const { payments, output } = await run([{ idempotencyKey: '' }, { idempotencyKey: '' }]);
 	assert.equal(payments.length, 1);

@@ -284,3 +284,27 @@ test('saved nodes of version 3 do not look for earlier transfers', async () => {
 	assert.equal(payments.length, 2);
 	assert.equal('duplicate' in output[0], false);
 });
+
+test('each kind of payment is found with the reference that Qonto stored', async () => {
+	const reference = 'Rücklage; Straße 1';
+	const stored = { ...earlier, reference: 'Rucklage Strasse 1' };
+	const running = { ...stored, frequency: 'monthly', next_execution_date: '2099-01-01', status: undefined };
+	const transaction = { ...stored, amount_cents: 1900, status: 'completed' };
+	const group = { id: 'g-1', reference: stored.reference, transfers_count: 1, failed_transfers_count: 0, amount_cents: 1250 };
+	for (const [parameters, qonto] of [
+		[{ ...transfer, reference }, { transfers: [stored] }],
+		[{ ...recurring, reference }, { recurringTransfers: [running] }],
+		[{ ...internal, reference }, { transactions: [transaction] }],
+		[toBulk([{ ...entry, reference }]), { transfers: [stored] }],
+		[toBulk([entry], { isAggregated: true, aggregateReference: reference }), { groups: [group] }],
+	]) {
+		assert.equal((await run(parameters, qonto)).payments.length, 0, parameters.resource);
+	}
+});
+
+test('references that Qonto stores in the same way are sent once within a run', async () => {
+	const { payments } = await run([{ ...transfer, reference: 'Rücklage' }, { ...transfer, reference: 'Rucklage' }]);
+	assert.equal(payments.length, 1);
+	const list = [{ ...entry, reference: 'Rücklage' }, { ...entry, reference: 'Rucklage*' }];
+	assert.equal((await run(toBulk(list))).payments[0].body.bulk_transfers.length, 1);
+});
