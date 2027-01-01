@@ -1,13 +1,14 @@
 name: Release
 
-# Releases the version in package.json when it reaches master and has no tag yet.
-# Pull requests against master only run the first job, which shows what would be released.
+# Releases the version in package.json when it reaches main and has no tag yet.
+# Pull requests against main only run the first job, which shows what would be released.
+# The default branch is still called master until it is renamed, so both names work.
 # See docs/releasing.md.
 on:
   pull_request:
-    branches: [master]
+    branches: [main, master]
   push:
-    branches: [master]
+    branches: [main, master]
 
 permissions:
   contents: read
@@ -23,6 +24,7 @@ defaults:
 jobs:
   plan:
     name: Version and changelog
+    if: github.event_name == 'pull_request' || github.ref_name == github.event.repository.default_branch
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
