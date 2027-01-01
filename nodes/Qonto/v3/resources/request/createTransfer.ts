@@ -9,7 +9,8 @@ export const createTransfer: Operation = {
 	name: 'Create Transfer Request',
 	value: 'createTransfer',
 	action: 'Create a transfer request',
-	description: 'Prepare a transfer that somebody then approves or declines in the Qonto app. Needs OAuth2.',
+	description: 'Prepare a transfer that somebody then approves or declines in the Qonto app',
+	needsOAuth2: true,
 	fields: [
 		{ displayName: 'Payee Name', name: 'payeeName', type: 'string', required: true, default: '' },
 		{ displayName: 'Payee IBAN', name: 'payeeIban', type: 'string', required: true, default: '' },

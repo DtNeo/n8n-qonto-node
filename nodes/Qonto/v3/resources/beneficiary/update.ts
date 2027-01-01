@@ -9,7 +9,8 @@ export const update: Operation = {
 	name: 'Update',
 	value: 'update',
 	action: 'Update a beneficiary',
-	description: 'Change the name, email or category of a beneficiary. Needs OAuth2.',
+	description: 'Change the name, email or category of a beneficiary',
+	needsOAuth2: true,
 	fields: [
 		beneficiaryIdField,
 		{

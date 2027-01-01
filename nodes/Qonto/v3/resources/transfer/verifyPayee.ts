@@ -7,6 +7,7 @@ export const verifyPayee: Operation = {
 	action: 'Verify the payee of a SEPA transfer',
 	description:
 		'Ask the bank of a payee whether the name belongs to the IBAN. "Create" does this by itself. Qonto limits checks without a transfer.',
+	needsOAuth2: true,
 	fields: [
 		{ displayName: 'Payee Name', name: 'payeeName', type: 'string', required: true, default: '' },
 		{ displayName: 'Payee IBAN', name: 'payeeIban', type: 'string', required: true, default: '' },

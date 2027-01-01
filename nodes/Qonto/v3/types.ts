@@ -14,6 +14,8 @@ export interface Operation {
 	/** Shown in the list of actions, for example "Get a transaction". */
 	action: string;
 	description: string;
+	/** Qonto does not accept an API key for this operation. */
+	needsOAuth2?: boolean;
 	/** Fields of this operation. They are only shown while it is selected. */
 	fields: INodeProperties[];
 	execute(

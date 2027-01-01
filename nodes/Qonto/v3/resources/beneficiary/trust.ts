@@ -7,7 +7,8 @@ export const trust: Operation = {
 	name: 'Trust',
 	value: 'trust',
 	action: 'Trust beneficiaries',
-	description: 'Allow transfers to these beneficiaries without an approval in the Qonto app. Needs OAuth2 with the scope "beneficiary.trust".',
+	description: 'Allow transfers to these beneficiaries without an approval in the Qonto app',
+	needsOAuth2: true,
 	fields: [beneficiaryIdsField],
 	async execute(itemIndex) {
 		const { beneficiaries } = await qontoRequest.call(this, {

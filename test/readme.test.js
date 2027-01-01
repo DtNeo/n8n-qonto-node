@@ -16,14 +16,17 @@ function readTable(heading, firstCell) {
 	return rows.map((row) => row.split('|').slice(1, -1).map((cell) => cell.trim()));
 }
 
-const split = (cell) => cell.split(', ').map((name) => name.replace(/ ¹$/, ''));
+const split = (cell) => cell.split(', ');
 const getEvents = (node, name) =>
 	node.description.properties.find((property) => property.name === name).options.map((option) => option.name);
 
 test('the README lists every operation of version 3', () => {
 	assert.deepEqual(
-		readTable('### Version 3', 'Resource').map(([resource, operations]) => [resource, split(operations)]),
-		resources.map(({ name, operations }) => [name, operations.map((operation) => operation.name)]),
+		readTable('### Version 3', 'Resource').map(([resource, operations]) => [resource, operations.split(', ')]),
+		resources.map(({ name, operations }) => [
+			name,
+			operations.map((operation) => `${operation.name}${operation.needsOAuth2 ? ' ¹' : ''}`),
+		]),
 	);
 });
 

@@ -8,6 +8,7 @@ export const downloadProof: Operation = {
 	value: 'downloadProof',
 	action: 'Download the proof of a SEPA transfer',
 	description: 'Get the PDF that confirms a completed transfer',
+	needsOAuth2: true,
 	fields: [transferIdField, outputFileField],
 	async execute(itemIndex) {
 		const id = this.getNodeParameter('transferId', itemIndex) as string;

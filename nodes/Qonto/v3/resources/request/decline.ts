@@ -7,7 +7,8 @@ export const decline: Operation = {
 	name: 'Decline',
 	value: 'decline',
 	action: 'Decline a request',
-	description: 'Decline a request of a member. Needs OAuth2.',
+	description: 'Decline a request of a member',
+	needsOAuth2: true,
 	fields: [
 		...requestFields,
 		{

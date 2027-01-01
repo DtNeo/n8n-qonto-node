@@ -7,7 +7,8 @@ export const untrust: Operation = {
 	name: 'Untrust',
 	value: 'untrust',
 	action: 'Untrust beneficiaries',
-	description: 'Require an approval in the Qonto app again for each transfer to these beneficiaries. Needs OAuth2.',
+	description: 'Require an approval in the Qonto app again for each transfer to these beneficiaries',
+	needsOAuth2: true,
 	fields: [beneficiaryIdsField],
 	async execute(itemIndex) {
 		const { beneficiaries } = await qontoRequest.call(this, {

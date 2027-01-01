@@ -25,6 +25,17 @@ export function readAmount(this: IExecuteFunctions, itemIndex: number): string {
 	return amount;
 }
 
+/** Read a list of IDs that is separated by commas. */
+export function readIds(this: IExecuteFunctions, name: string, itemIndex: number, max: number): string[] {
+	const ids = toList(this.getNodeParameter(name, itemIndex));
+	if (ids.length === 0 || ids.length > max) {
+		throw new NodeOperationError(this.getNode(), `Enter between 1 and ${max} IDs, not ${ids.length}`, {
+			itemIndex,
+		});
+	}
+	return ids;
+}
+
 export const toIban = (value: unknown): string => String(value ?? '').replace(/\s/g, '').toUpperCase();
 
 /** Split text such as "a, b" into its entries. */

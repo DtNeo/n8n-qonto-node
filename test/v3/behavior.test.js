@@ -187,7 +187,7 @@ test('the error of a file request is shown with its details', async () => {
 	error.response.data = Buffer.from('{"errors":[{"code":"x","detail":"Transfer not completed"}]}');
 	await assert.rejects(
 		runNode(
-			{ resource: 'transfer', operation: 'downloadProof' },
+			{ authentication: 'oAuth2', resource: 'transfer', operation: 'downloadProof' },
 			{
 				respond: () => {
 					throw error;
@@ -274,4 +274,14 @@ test('the bank account list only shows the last digits of an IBAN', async () => 
 		{ name: 'Main', value: '1', description: 'IBAN ending in 6789' },
 		{ name: 'Old (Closed)', value: '2', description: undefined },
 	]);
+});
+
+test('an operation that needs OAuth2 sends nothing with an API key', async () => {
+	await assert.rejects(
+		runNode(
+			{ resource: 'team', operation: 'create' },
+			{ respond: () => assert.fail('No request must be sent') },
+		),
+		/does not accept an API key for "Create"/,
+	);
 });

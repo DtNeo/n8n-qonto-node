@@ -7,6 +7,7 @@ export const cancel: Operation = {
 	value: 'cancel',
 	action: 'Cancel a SEPA transfer',
 	description: 'Cancel a transfer that Qonto has not processed yet',
+	needsOAuth2: true,
 	fields: [transferIdField],
 	async execute(itemIndex) {
 		const id = this.getNodeParameter('transferId', itemIndex) as string;
