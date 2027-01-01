@@ -7,6 +7,7 @@ import { Operation } from '../../types';
 export const create: Operation = {
 	name: 'Create',
 	value: 'create',
+	isLockedForAgents: true,
 	action: 'Create an internal transfer',
 	description: 'Move money between two of your own Qonto accounts',
 	fields: [

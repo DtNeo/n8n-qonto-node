@@ -68,6 +68,7 @@ function toBody(current: IDataObject): IDataObject {
 export const update: Operation = {
 	name: 'Update',
 	value: 'update',
+	isLockedForAgents: true,
 	action: 'Update a recurring invoice',
 	description: 'Change future invoices and keep the other settings. Invoices that already exist stay the same.',
 	fields: [

@@ -20,6 +20,7 @@ This is a community project. It is not an official Qonto or n8n product.
 - [Operations](#operations)
 - [Polling trigger](#polling-trigger)
 - [Webhook trigger](#webhook-trigger)
+- [Use by AI agents](#use-by-ai-agents)
 - [Making transfers safely](#making-transfers-safely)
 - [Known limitations](#known-limitations)
 - [Contributing](#contributing)
@@ -294,6 +295,27 @@ With the **Qonto Trigger**, Qonto reports an event within seconds, and n8n does 
 - **Security:** The trigger checks the signature of each event and rejects all others.
 - **Repeated events:** Qonto sends an event again if n8n does not answer within one second. If a repetition would do harm, add a **Remove Duplicates** node that compares the `id` of the event.
 - **New attachment:** Use **Transaction Updated**. The event contains the `attachment_ids` of the transaction. The polling trigger has its own event for new attachments.
+
+## Use by AI agents
+
+An AI agent in n8n can use the node as a tool, for example to look up transactions or to prepare an invoice. Connect **Qonto Tool** to the **Tool** input of an **AI Agent** node, select the operation, and let the model fill in single fields.
+
+**Agents cannot move money.** What an agent does also depends on texts that others write, such as an invoice or an email. These operations are therefore missing in the tool, and the node refuses them if an agent runs it in another way:
+
+| Resource | Operations that agents cannot use |
+| --- | --- |
+| SEPA Transfer, Bulk Transfer, Recurring Transfer, Internal Transfer | Create |
+| Request | Approve |
+| Beneficiary | Trust |
+| Bank Account | Create, Close |
+| Card | Create, Create Many, Update Limits, Update Options, Update Restrictions, Unlock, Get Details URL |
+| Recurring Invoice | Create, Update, Reactivate, because Qonto can collect these invoices by direct debit |
+| Member | Invite |
+
+- **Transfers:** An agent can use **Request > Create Transfer Request**. Somebody then checks and approves the transfer in the Qonto app.
+- **Other changes are possible**, for example to clients, suppliers and their IBAN, or invoices. Only connect the operations that the agent needs, and let n8n ask a person before it runs a tool that changes something.
+- **Workflows as tools:** The lock does not apply to a normal **Qonto** node in a workflow that an agent starts.
+- **Limit the credential:** With OAuth2, leave out scopes such as `payment.write`. An API key always allows internal transfers.
 
 ## Making transfers safely
 

@@ -106,6 +106,7 @@ function readBody(this: IExecuteFunctions, itemIndex: number): IDataObject {
 export const create: Operation = {
 	name: 'Create',
 	value: 'create',
+	isLockedForAgents: true,
 	action: 'Create a recurring invoice',
 	description:
 		'Let Qonto create the same invoice regularly. It continues until you cancel it or set an end date with "Update".',

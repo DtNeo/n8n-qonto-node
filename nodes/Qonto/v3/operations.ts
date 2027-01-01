@@ -14,6 +14,7 @@ interface Texts {
 	action: string;
 	description: string;
 	needsOAuth2?: boolean;
+	isLockedForAgents?: boolean;
 }
 
 interface IdOperation extends Texts {
