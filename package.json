@@ -40,7 +40,8 @@
     ],
     "nodes": [
       "dist/nodes/Qonto/Qonto.node.js",
-      "dist/nodes/Qonto/QontoPollingTrigger.node.js"
+      "dist/nodes/Qonto/QontoPollingTrigger.node.js",
+      "dist/nodes/Qonto/QontoTrigger.node.js"
     ]
   },
   "devDependencies": {

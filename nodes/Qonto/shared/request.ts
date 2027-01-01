@@ -50,7 +50,9 @@ const getStatus = (error: any): number =>
 /** Turn the error response of Qonto into a message that says what to change. */
 function toNodeError(this: QontoContext, error: any, itemIndex?: number): NodeApiError {
 	const response = error?.context?.data ?? error?.response?.data ?? error?.cause?.response?.data;
-	const errors: QontoError[] = Array.isArray(response?.errors) ? response.errors : [];
+	// Some endpoints, such as webhook subscriptions, return a single error without a list
+	const single = response?.code || response?.detail ? [response] : [];
+	const errors: QontoError[] = Array.isArray(response?.errors) ? response.errors : single;
 	if (errors.length === 0) {
 		return new NodeApiError(this.getNode(), error as JsonObject, { itemIndex });
 	}

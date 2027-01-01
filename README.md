@@ -18,6 +18,7 @@ This is a community project. It is not an official Qonto or n8n product.
 - [Quick start](#quick-start)
 - [Operations](#operations)
 - [Polling trigger](#polling-trigger)
+- [Webhook trigger](#webhook-trigger)
 - [Making transfers safely](#making-transfers-safely)
 - [Known limitations](#known-limitations)
 - [Development](#development)
@@ -97,6 +98,7 @@ Scopes for version 3 and the trigger:
 | Transfer money between your own accounts | `internal_transfer.write` |
 | Transfer money to a beneficiary | `payment.write` |
 | Approve or decline requests | `request_review.write` |
+| Receive webhooks, together with the scope of each event | `webhook` |
 | Read insurance contracts | `insurance_contract.read` |
 | Create teams | `team.write` |
 | Read clients | `client.read` |
@@ -237,6 +239,38 @@ The **Qonto Polling Trigger** checks Qonto at the interval you set under **Poll 
 - **Testing:** **Fetch Test Event** returns up to three recent entries.
 - **Interval:** Every 5 to 15 minutes is enough for most workflows. Each check of transactions or attachments sends at least one request per bank account.
 
+## Webhook trigger
+
+With the **Qonto Trigger**, Qonto reports an event within seconds, and n8n does not have to ask regularly.
+
+| | Qonto Trigger | Qonto Polling Trigger |
+| --- | --- | --- |
+| Credential | OAuth2 only | API key or OAuth2 |
+| n8n must be reachable from the internet with HTTPS | Yes | No |
+| Delay | Seconds | Your polling interval |
+| Supplier invoices, requests, statements | No | Yes |
+| After a longer outage of n8n | Qonto repeats events for a few days | The next check covers the missed time |
+
+| Events | Scope in addition to `webhook` |
+| --- | --- |
+| Transaction created, updated | `organization.read` |
+| Transfer created, processing, settled, declined, canceled | `organization.read` |
+| Recurring transfer, bank account or organization changed | `organization.read` |
+| Beneficiary, client or product created, updated, deleted | `organization.read` |
+| Member created, updated | `organization.read` |
+| Client invoice changed | `client_invoices.read` |
+| Card changed | `card.read` |
+| Payment link changed | `payment_link.read` |
+| Direct debit mandate or collection changed | `sepa_direct_debit.read` |
+| Terminal payment changed | `terminal.read` |
+
+- **Setup:** Select the events and activate the workflow. The trigger creates the webhook subscription at Qonto and removes it when you deactivate the workflow.
+- **Security:** The trigger checks the signature of each event and rejects all others.
+- **Repeated events:** Qonto sends an event again if n8n does not answer within one second. If a repetition would do harm, add a **Remove Duplicates** node that compares the `id` of the event.
+- **New attachment:** Use **Transaction Updated**. The event contains the `attachment_ids` of the transaction. The polling trigger has its own event for new attachments.
+
+The webhook trigger was tested with a mocked API and the signature example of Qonto, but not yet with a real Qonto account.
+
 ## Making transfers safely
 
 Transfers move real money. Test a new workflow with a small amount first.
@@ -283,6 +317,7 @@ npm test
 | `nodes/Qonto/v3/resources/` | Version 3: one folder per resource, one file per operation with its fields and its request |
 | `nodes/Qonto/v2/` | Version 2, which only receives fixes |
 | `nodes/Qonto/QontoPollingTrigger.node.ts`, `nodes/Qonto/polling/` | Polling trigger and its events |
+| `nodes/Qonto/QontoTrigger.node.ts`, `nodes/Qonto/webhook/` | Webhook trigger, its subscription, events and signature check |
 | `nodes/Qonto/shared/` | API requests, pagination, date handling and idempotency keys |
 | `credentials/` | API key and OAuth2 credentials |
 | `test/` | Automated tests for each version, the trigger and the credentials |
@@ -305,6 +340,7 @@ Please report bugs in the [issue tracker](https://github.com/DtNeo/n8n-qonto-nod
 
 - Version 3 of the node, with transactions, attachments, bank accounts, statements, labels, members, requests, suppliers, supplier invoices, clients, products, client invoices, credit notes, quotes, the organization and internal transfers. Existing workflows stay on version 2.
 - Qonto Polling Trigger, which starts a workflow for new or changed transactions, supplier invoices and client invoices, and for new attachments, requests and statements.
+- Qonto Trigger, which receives events from Qonto as webhooks and checks their signature. Needs OAuth2.
 - OAuth2: a default for the scopes, which keeps the connection alive after one hour, corrected sandbox addresses, the staging token for the sandbox and a guide. Connected credentials keep their scopes. Add `offline_access` and connect again if yours ends after one hour.
 - The API key credential is tested when you save it.
 - Long lists are read page by page without repeated entries or endless requests.
