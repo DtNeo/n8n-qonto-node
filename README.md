@@ -7,7 +7,7 @@
 A community node for [n8n](https://n8n.io) that connects your workflows to the [Qonto](https://qonto.com) Business API. Use it to read account balances and transactions, attach receipts, handle invoices, make transfers and process requests.
 
 > [!IMPORTANT]
-> Version 3.0.0 is available as a [GitHub release](https://github.com/DtNeo/n8n-qonto-node/releases/tag/v3.0.0), but not on npm. The npm package is still 0.2.0, in which 24 of the 46 operations do not work. See [Upgrade to version 3](docs/upgrade-to-version-3.md).
+> Version 3.0.1 is available as a [GitHub release](https://github.com/DtNeo/n8n-qonto-node/releases/tag/v3.0.1), but not on npm. The npm package is still 0.2.0, in which 24 of the 46 operations do not work. See [Upgrade to version 3](docs/upgrade-to-version-3.md).
 
 This is a community project. It is not an official Qonto or n8n product.
 
@@ -30,12 +30,12 @@ This is a community project. It is not an official Qonto or n8n product.
 
 You need a self-hosted n8n instance that runs on Node.js 24 or later. The current Docker images of n8n do.
 
-Version 3.0.0 is not on npm, so **Settings > Community Nodes** in n8n would install the old version 0.2.0. Install the package of the [GitHub release](https://github.com/DtNeo/n8n-qonto-node/releases/tag/v3.0.0) instead, and use the same commands to update from 0.2.0.
+Version 3.0.1 is not on npm, so **Settings > Community Nodes** in n8n would install the old version 0.2.0. Install the package of the [GitHub release](https://github.com/DtNeo/n8n-qonto-node/releases/tag/v3.0.1) instead, and use the same commands to update from 0.2.0.
 
 **With Docker**, replace `n8n` with the name of your container:
 
 ```bash
-docker exec n8n sh -c 'mkdir -p ~/.n8n/nodes && cd ~/.n8n/nodes && npm install --ignore-scripts https://github.com/DtNeo/n8n-qonto-node/releases/download/v3.0.0/n8n-nodes-qonto-3.0.0.tgz'
+docker exec n8n sh -c 'mkdir -p ~/.n8n/nodes && cd ~/.n8n/nodes && npm install --ignore-scripts --legacy-peer-deps https://github.com/DtNeo/n8n-qonto-node/releases/download/v3.0.1/n8n-nodes-qonto-3.0.1.tgz'
 docker restart n8n
 ```
 
@@ -46,8 +46,10 @@ The folder `/home/node/.n8n` must be on a volume. Otherwise, the node is gone wh
 ```bash
 mkdir -p ~/.n8n/nodes
 cd ~/.n8n/nodes
-npm install --ignore-scripts https://github.com/DtNeo/n8n-qonto-node/releases/download/v3.0.0/n8n-nodes-qonto-3.0.0.tgz
+npm install --ignore-scripts --legacy-peer-deps https://github.com/DtNeo/n8n-qonto-node/releases/download/v3.0.1/n8n-nodes-qonto-3.0.1.tgz
 ```
+
+Keep `--legacy-peer-deps`. Without it, npm also installs parts of n8n into this folder if a community package asks for them, and n8n may not start anymore with the error `Node loader n8n-nodes-base is already registered`.
 
 Then add the **Qonto** node to a workflow. The n8n documentation has more about [manual installation](https://docs.n8n.io/integrations/community-nodes/installation-and-management).
 

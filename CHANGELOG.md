@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+## 3.0.1 - 2027-01-01
+
+Fixes two problems in 3.0.0. To update, run the command under [Installation](https://github.com/DtNeo/n8n-qonto-node/blob/v3.0.1/README.md#installation) and restart n8n.
+
+### Fixed
+
+- **Statement > Get Many** works with the filters **Period After** and **Period Before**. Before, Qonto rejected the format of the dates. Each filter now also works without the other.
+- The installation command in the README no longer installs parts of n8n next to the node. Together with some other community packages, they kept n8n from starting.
+
 ## 3.0.0 - 2027-01-01
 
 Version 3 of the Qonto node with 156 operations, two triggers and OAuth2.
