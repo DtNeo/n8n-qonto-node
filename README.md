@@ -7,7 +7,7 @@
 A community node for [n8n](https://n8n.io) that connects your workflows to the [Qonto](https://qonto.com) Business API. Use it to read account balances and transactions, attach receipts, handle invoices, make transfers and process requests.
 
 > [!IMPORTANT]
-> Version 3 of the node is being built on the `develop` branch and is not on npm yet. The npm package 0.2.0 contains version 2, in which 24 of the 46 operations do not work. See [Upgrade to version 3](docs/upgrade-to-version-3.md).
+> Version 3.0.0 is available as a [GitHub release](https://github.com/DtNeo/n8n-qonto-node/releases/tag/v3.0.0), but not on npm. The npm package is still 0.2.0, in which 24 of the 46 operations do not work. Version 3 has only been tested with a mocked Qonto API, not with a real account yet. See [Upgrade to version 3](docs/upgrade-to-version-3.md).
 
 This is a community project. It is not an official Qonto or n8n product.
 
@@ -30,23 +30,26 @@ This is a community project. It is not an official Qonto or n8n product.
 
 You need a self-hosted n8n instance that runs on Node.js 24 or later. The current Docker images of n8n do.
 
-1. In n8n, open **Settings > Community Nodes**.
-2. Select **Install** and enter `n8n-nodes-qonto`.
-3. Confirm the installation, then add the **Qonto** node to a workflow.
+Version 3.0.0 is not on npm, so **Settings > Community Nodes** in n8n would install the old version 0.2.0. Install the package of the [GitHub release](https://github.com/DtNeo/n8n-qonto-node/releases/tag/v3.0.0) instead, and use the same commands to update from 0.2.0.
 
-See the [n8n documentation](https://docs.n8n.io/integrations/community-nodes/installation-and-management) for other ways to install community nodes.
-
-npm currently provides version 0.2.0. To use the [unreleased changes](CHANGELOG.md#unreleased), build the package from source:
+**With Docker**, replace `n8n` with the name of your container:
 
 ```bash
-git clone --branch develop https://github.com/DtNeo/n8n-qonto-node.git
-cd n8n-qonto-node
-npm ci --ignore-scripts
-npm run build
-npm pack
+docker exec n8n sh -c 'mkdir -p ~/.n8n/nodes && cd ~/.n8n/nodes && npm install --ignore-scripts https://github.com/DtNeo/n8n-qonto-node/releases/download/v3.0.0/n8n-nodes-qonto-3.0.0.tgz'
+docker restart n8n
 ```
 
-Then install the resulting `.tgz` file in the `~/.n8n/nodes` folder of your n8n instance with `npm install <path to the file>`, and restart n8n.
+The folder `/home/node/.n8n` must be on a volume. Otherwise, the node is gone when the container is created again.
+
+**Without Docker**, run this as the user that runs n8n, then restart n8n:
+
+```bash
+mkdir -p ~/.n8n/nodes
+cd ~/.n8n/nodes
+npm install --ignore-scripts https://github.com/DtNeo/n8n-qonto-node/releases/download/v3.0.0/n8n-nodes-qonto-3.0.0.tgz
+```
+
+Then add the **Qonto** node to a workflow. The n8n documentation has more about [manual installation](https://docs.n8n.io/integrations/community-nodes/installation-and-management).
 
 ## Credentials
 
@@ -296,7 +299,7 @@ The webhook trigger was tested with a mocked API and the signature example of Qo
 Transfers move real money. Test a new workflow with a small amount first.
 
 > [!WARNING]
-> Version 0.2.0 on npm ignores the **Idempotency Key** you enter in **Create Internal Transfer** and **Create an External Transfer**, and sends a random key instead. A repeated run can therefore make the same transfer twice. This is fixed on `develop` in versions 2 and 3, which the following points describe.
+> Version 0.2.0 on npm ignores the **Idempotency Key** you enter in **Create Internal Transfer** and **Create an External Transfer**, and sends a random key instead. A repeated run can therefore make the same transfer twice. Version 3.0.0 of the package fixes this for versions 2 and 3 of the node, which the following points describe.
 
 ### Sending money to others
 
