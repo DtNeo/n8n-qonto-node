@@ -26,6 +26,8 @@ const ENTRY_KEYS = {
 	products: 'product',
 	quotes: 'quote',
 	'sepa/beneficiaries': 'beneficiary',
+	'sepa/bulk_transfers': 'bulk_transfer',
+	'sepa/recurring_transfers': 'recurring_transfer',
 	'sepa/transfers': 'transfer',
 	statements: 'statement',
 	supplier_invoices: 'supplier_invoice',
@@ -47,6 +49,7 @@ const ACTIONS = {
 	'client_invoices/unmark_as_paid': { status: 'unpaid' },
 	'credit_notes/send': {},
 	'quotes/send': {},
+	'sepa/recurring_transfers/cancel': { status: 'canceled', next_execution_date: null },
 	'sepa/transfers/cancel': { status: 'canceled' },
 	'supplier_invoices/mark_as_paid': { status: 'paid' },
 	'supplier_invoices/reject': { status: 'rejected' },
@@ -199,11 +202,61 @@ function createMock() {
 		return created;
 	}
 
+	/** What Qonto adds to a new transfer. It also keeps an unknown payee as a beneficiary. */
+	function createTransfer(collection, { beneficiary, ...fields }, bankAccountId) {
+		const { id: beneficiaryId = fields.beneficiary_id } = beneficiary
+			? (data['sepa/beneficiaries'].find(({ iban }) => iban === beneficiary.iban) ??
+				create('sepa/beneficiaries', { trusted: false, ...beneficiary }))
+			: {};
+		return create(collection, {
+			bank_account_id: bankAccountId,
+			...fields,
+			beneficiary_id: beneficiaryId,
+			amount_cents: Math.round(Number(fields.amount) * 100),
+			amount_currency: 'EUR',
+			...(collection === 'sepa/transfers' && {
+				scheduled_date: fields.scheduled_date ?? new Date().toISOString().slice(0, 10),
+			}),
+		});
+	}
+
+	function createBulkTransfer({ bank_account_id: bankAccountId, bulk_transfers: transfers }) {
+		const results = transfers.map(({ client_transfer_id: clientId, ...fields }) => ({
+			client_transfer_id: clientId,
+			status: 'completed',
+			transfer_id: createTransfer('sepa/transfers', fields, bankAccountId).id,
+			errors: null,
+		}));
+		const total = results.length;
+		return create('sepa/bulk_transfers', {
+			total_count: total,
+			completed_count: total,
+			failed_count: 0,
+			pending_count: 0,
+			results,
+		});
+	}
+
+	function createInternalTransfer(fields) {
+		const account = data.bank_accounts.find(({ iban }) => iban === fields.debit_iban);
+		create('transactions', {
+			bank_account_id: account?.id,
+			label: 'Internal transfer',
+			side: 'debit',
+			operation_type: 'transfer',
+			amount: fields.amount,
+			reference: fields.reference,
+			transfer: { counterparty_account_number: fields.credit_iban },
+		});
+		return create('internal_transfers', { ...fields, amount_cents: Math.round(Number(fields.amount) * 100) });
+	}
+
 	/** Requests that do not follow the common pattern. */
 	const special = {
 		'GET organization': () => ({ organization: data.organization }),
 		'GET membership': () => ({ membership: data.memberships[0] }),
-		'GET transactions': ({ query: { includes, ...query } }) => {
+		'GET transactions': ({ query: { includes, iban, ...query } }) => {
+			if (iban) query.bank_account_id = [data.bank_accounts.find((account) => account.iban === iban[0])?.id];
 			const found = data.transactions.filter((entry) => matches(entry, query));
 			const page = toPage('transactions', found, query);
 			return { ...page, transactions: page.transactions.map((entry) => addDetails(entry, includes)) };
@@ -238,6 +291,21 @@ function createMock() {
 				create('supplier_invoices', { is_credit_note: false, attachment_id: addFile(body).id }),
 			],
 			errors: [],
+		}),
+		'POST internal_transfers': ({ body }) => ({
+			internal_transfer: createInternalTransfer(body.internal_transfer),
+		}),
+		'POST sepa/transfers': ({ body }) => ({ transfer: createTransfer('sepa/transfers', body.transfer) }),
+		'POST sepa/recurring_transfers': ({ body: { recurring_transfer: fields } }) => ({
+			recurring_transfer: createTransfer('sepa/recurring_transfers', {
+				next_execution_date: fields.first_execution_date,
+				...fields,
+			}),
+		}),
+		'POST sepa/bulk_transfers': ({ body }) => ({ bulk_transfer: createBulkTransfer(body) }),
+		'POST sepa/bulk_verify_payee': ({ body }) => ({
+			requests: body.requests.map(({ id }) => ({ id, response: { match_result: 'MATCH_RESULT_MATCH' } })),
+			proof_token: { token: randomUUID() },
 		}),
 		'POST sepa/verify_payee': () => ({
 			match_result: 'MATCH_RESULT_MATCH',

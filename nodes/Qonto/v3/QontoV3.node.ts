@@ -9,13 +9,15 @@ import {
 } from 'n8n-workflow';
 
 import { IdempotencyKeys } from '../shared';
+import { SentPayments } from './duplicates';
 import * as loadOptions from './loadOptions';
 import { buildProperties } from './properties';
 import { resources } from './resources';
 import { ExecutionState } from './types';
+import { toVersion3 } from './version3';
 
-const versionDescription: Partial<INodeTypeDescription> = {
-	version: 3,
+const getVersionDescription = (version: number): Partial<INodeTypeDescription> => ({
+	version,
 	defaults: { name: 'Qonto' },
 	inputs: ['main'],
 	outputs: ['main'],
@@ -43,9 +45,9 @@ const versionDescription: Partial<INodeTypeDescription> = {
 			default: 'logKey',
 			description: 'An API key covers most operations. OAuth2 is needed for actions such as SEPA transfers.',
 		},
-		...buildProperties(resources),
+		...(version === 3 ? buildProperties(resources).map(toVersion3) : buildProperties(resources)),
 	],
-};
+});
 
 const isItem = (result: IDataObject | INodeExecutionData): result is INodeExecutionData =>
 	'json' in result && 'binary' in result;
@@ -53,8 +55,8 @@ const isItem = (result: IDataObject | INodeExecutionData): result is INodeExecut
 export class QontoV3 implements INodeType {
 	description: INodeTypeDescription;
 
-	constructor(baseDescription: INodeTypeBaseDescription) {
-		this.description = { ...baseDescription, ...versionDescription } as INodeTypeDescription;
+	constructor(baseDescription: INodeTypeBaseDescription, version: number) {
+		this.description = { ...baseDescription, ...getVersionDescription(version) } as INodeTypeDescription;
 	}
 
 	methods = { loadOptions };
@@ -84,6 +86,7 @@ export class QontoV3 implements INodeType {
 
 		const state: ExecutionState = {
 			idempotencyKeys: new IdempotencyKeys(this, items.length, 'idempotencyKey', true),
+			sentPayments: new SentPayments(),
 		};
 		const output: INodeExecutionData[] = [];
 

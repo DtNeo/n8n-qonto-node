@@ -159,7 +159,7 @@ Each file is a complete workflow. Open it, copy its content and paste it into th
 
 ## Operations
 
-The names below match the n8n editor. New nodes use version 3. Nodes in existing workflows stay on version 2 until you replace them.
+The names below match the n8n editor. New nodes use version 3.1, which differs from version 3 only in the defaults of some fields. Nodes in existing workflows keep their version until you replace them.
 
 ### Version 3
 
@@ -327,11 +327,40 @@ Transfers above 30,000 euros need an attachment. Use **Internal Transfer** betwe
 
 ### Avoiding double transfers
 
+Two things protect you: the node looks for an earlier transfer, and Qonto recognizes repeated requests.
+
+#### Looking for an earlier transfer
+
+Before **SEPA Transfer**, **Bulk Transfer**, **Recurring Transfer** and **Internal Transfer > Create** send money, the node looks for a transfer with the same payee, amount and reference. **If the Transfer Already Exists** decides what happens then:
+
+| Option | Effect |
+| --- | --- |
+| Do Not Send, Return the Earlier One | The output is the earlier transfer with `"duplicate": true`. A new transfer has `"duplicate": false` |
+| Do Not Send, Stop With an Error | The workflow stops, or continues with the error if you set this in n8n |
+| Send Anyway | The node does not look |
+
+- **Turned on for new nodes.** Nodes from before 3.1 stay on **Send Anyway** until you select another option.
+- **Use a different reference for each payment**, for example the invoice number. Otherwise, the node takes a second, intended transfer with the same amount for a duplicate. This also applies to internal transfers, for example if you put VAT aside for each payment.
+- **Look Back (Days)** sets how old an earlier transfer can be, 14 days by default. Scheduled transfers always count. Choose fewer days than lie between two transfers with the same reference.
+- **Declined and canceled transfers** do not count.
+- **If the node cannot check, it sends nothing.** With OAuth2, it needs the scope `organization.read`. It also stops while Qonto is still creating the transfers of a bulk transfer.
+- **Equal items in one run** are sent once.
+- **Bulk transfers** leave out the transfers that exist, and list them under `duplicates`.
+- **Recurring transfers** are compared with those that are still running and have the same frequency, regardless of their age.
+
+The check has limits:
+
+- **Workflows that run at the same time** can both find nothing and both send. Let only one workflow make transfers, and limit it to one execution at a time.
+- **Bulk transfers shown as one transaction:** Qonto does not always tell which transfers they contain. The node then only recognizes the whole bulk transfer, by its name, number of transfers and total.
+- **Requests** are not checked, because somebody approves them in the Qonto app.
+
+#### Idempotency key
+
 Every transfer operation has an **Idempotency Key** field. If Qonto receives the same key again, it returns the first response instead of making a second transfer.
 
 - **Use a stable, unique key for each transfer**, for example an invoice ID from your data: `{{ $json.invoiceId }}`. A retry then reuses the same key.
 - **An empty field only protects against the n8n setting Retry On Fail.** In version 3, n8n then repeats the same key. In version 2, every attempt has a new random key. Neither protects you if you run the workflow again.
-- **Keys expire after 30 minutes.** A later run with the same key makes a new transfer. For longer protection, record completed transfers in your workflow and check that record first.
+- **Keys expire after 30 minutes.** A later run with the same key makes a new transfer. The check for an earlier transfer covers the time after that.
 - **Do not share a key between items.** If several items in one run have the same key, the node makes no transfer for them and reports an error.
 
 ## Known limitations

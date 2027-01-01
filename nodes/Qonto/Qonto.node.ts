@@ -12,7 +12,7 @@ export class Qonto extends VersionedNodeType {
 			group: ['output'],
 			subtitle: '={{$parameter["operation"] + ": " + $parameter["resource"]}}',
 			description: 'Work with accounts, transactions, attachments and transfers in Qonto',
-			defaultVersion: 3,
+			defaultVersion: 3.1,
 		};
 
 		const version2 = new QontoV2(baseDescription);
@@ -20,7 +20,8 @@ export class Qonto extends VersionedNodeType {
 		const nodeVersions: IVersionedNodeType['nodeVersions'] = {
 			1: version2,
 			2: version2,
-			3: new QontoV3(baseDescription),
+			3: new QontoV3(baseDescription, 3),
+			3.1: new QontoV3(baseDescription, 3.1),
 		};
 
 		super(nodeVersions, baseDescription);

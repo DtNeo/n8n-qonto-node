@@ -1,10 +1,12 @@
 import { IDataObject, IExecuteFunctions, INodeExecutionData, INodeProperties } from 'n8n-workflow';
 
 import { IdempotencyKeys } from '../shared';
+import { SentPayments } from './duplicates';
 
 /** State shared by all items of one execution. */
 export interface ExecutionState {
 	idempotencyKeys: IdempotencyKeys;
+	sentPayments: SentPayments;
 }
 
 /** One operation: what the editor shows and what the node does, side by side. */

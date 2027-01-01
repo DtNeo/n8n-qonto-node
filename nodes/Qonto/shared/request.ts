@@ -202,13 +202,15 @@ export interface QontoList {
 	/** Maximum number of entries. All entries are read if it is omitted. */
 	limit?: number;
 	itemIndex?: number;
+	/** Receives each response, for data that Qonto returns next to the list. */
+	onPage?: (response: IDataObject) => void;
 }
 
 const MAX_PER_PAGE = 100;
 
 /** Read a list page by page. */
 export async function qontoRequestAll(this: QontoContext, list: QontoList): Promise<IDataObject[]> {
-	const { endpoint, key = endpoint, query = {}, search, limit = Infinity, itemIndex } = list;
+	const { endpoint, key = endpoint, query = {}, search, limit = Infinity, itemIndex, onPage } = list;
 	const perPage = Math.min(limit, MAX_PER_PAGE);
 	const entries: IDataObject[] = [];
 
@@ -237,6 +239,7 @@ export async function qontoRequestAll(this: QontoContext, list: QontoList): Prom
 			});
 		}
 
+		onPage?.(response);
 		entries.push(...(pageEntries as IDataObject[]));
 		const isLastPage = meta
 			? page >= Number(meta.total_pages ?? 0)

@@ -132,8 +132,32 @@ test('the mock makes a transfer only once for the same idempotency key', async (
 	};
 	const [first] = await run('transfer', 'create', transfer);
 	const [second] = await run('transfer', 'create', transfer);
-	assert.equal(first.amount, '12.50');
+	assert.equal(first.amount_cents, 1250);
 	assert.equal(second.id, first.id);
+});
+
+test('the mock shows each kind of transfer to the check for earlier ones', async () => {
+	const [{ bank_accounts: accounts }] = await run('organization', 'get');
+	const payee = { payee: 'details', payeeName: 'New', payeeIban: 'DE02120300000000202051' };
+	const bankAccountId = accounts[0].id;
+	const transfers = {
+		transfer: { bankAccountId, ...payee, amount: '1', reference: 'A' },
+		recurringTransfer: { bankAccountId, ...payee, amount: '2', reference: 'B', firstDate: '2099-01-01', ends: 'never' },
+		internalTransfer: { debitIban: accounts[0].iban, creditIban: accounts[1].iban, amount: '3', reference: 'C' },
+	};
+	const create = async (resource, parameters) =>
+		(await runNode({ authentication: 'oAuth2', resource, operation: 'create', ...parameters }, { respond, version: 3.1, executionId: '' }))
+			.output[0].json;
+	for (const [resource, parameters] of Object.entries(transfers)) {
+		assert.equal((await create(resource, parameters)).duplicate, false, resource);
+		assert.equal((await create(resource, parameters)).duplicate, true, resource);
+	}
+
+	const entry = (reference) => ({ name: 'New', iban: 'DE02120300000000202051', amount: '1', reference });
+	const list = (...references) => ({ bankAccountId, transfersSource: 'json', transfersJson: references.map(entry) });
+	const bulk = await create('bulkTransfer', list('A', 'D'));
+	assert.deepEqual([bulk.total_count, bulk.duplicates.length], [1, 1]);
+	assert.equal((await create('bulkTransfer', list('A', 'D'))).duplicate, true);
 });
 
 test('the mock approves a request once', async () => {
