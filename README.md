@@ -97,7 +97,7 @@ Scopes for each task:
 | Read suppliers and supplier invoices | `supplier_invoice.read` |
 | Create and change suppliers and supplier invoices | `supplier_invoice.write` |
 | Transfer money between your own accounts | `internal_transfer.write` |
-| Transfer money to a beneficiary, and add, change or delete beneficiaries | `payment.write` |
+| Transfer money to others once, regularly or in bulk, and add, change or delete beneficiaries | `payment.write` |
 | Trust beneficiaries | `beneficiary.trust` |
 | Create transfer requests | `request_transfers.write` |
 | Create card requests | `request_cards.write` |
@@ -160,6 +160,7 @@ The names below match the n8n editor. New nodes use version 3. Nodes in existing
 | Attachment | Get Many, Get, Upload, Upload to Transaction, Remove From Transaction, Remove All From Transaction |
 | Bank Account | Get Many, Get, Create ¹, Update ¹, Close ¹, Download IBAN Certificate |
 | Beneficiary | Get Many, Get, Create ¹, Update ¹, Delete ¹, Trust ¹, Untrust ¹ |
+| Bulk Transfer | Get Many, Get, Create ¹ |
 | Card | Get Many ¹, Get ¹, Create ¹, Create Many ¹, Update Limits ¹, Update Options ¹, Update Restrictions ¹, Update Nickname ¹, Lock ¹, Unlock ¹, Report as Lost ¹, Report as Stolen ¹, Discard ¹, Get Details URL ¹, Get Appearances ¹ |
 | Cash Flow Category | Get Many, Create, Create Subcategory, Update, Delete, Assign to Transactions, Remove From Transactions |
 | Cash Flow Scenario | Get Many, Create, Update, Delete |
@@ -176,7 +177,8 @@ The names below match the n8n editor. New nodes use version 3. Nodes in existing
 | Payment Reminder | Get Many, Get, Create, Update, Delete |
 | Product | Get Many, Get, Create, Delete |
 | Quote | Get Many, Get, Create, Update, Delete, Send by Email |
-| Request | Get Many, Create Transfer Request ¹, Create Virtual Card Request ¹, Create Flash Card Request ¹, Approve ¹, Decline ¹ |
+| Recurring Transfer | Get Many, Get, Create ¹, Cancel ¹ |
+| Request | Get Many, Create Transfer Request ¹, Create Multi Transfer Request ¹, Create Virtual Card Request ¹, Create Flash Card Request ¹, Approve ¹, Decline ¹ |
 | SEPA Transfer | Get Many, Get, Create ¹, Cancel ¹, Download Proof ¹, Verify Payee ¹ |
 | Statement | Get Many, Get |
 | Supplier | Get Many, Get, Create, Update |
@@ -286,7 +288,7 @@ Transfers move real money. Test a new workflow with a small amount first.
 
 ### Sending money to others
 
-**SEPA Transfer > Create** sends money to a beneficiary in version 3. It needs OAuth2 with the scopes `payment.write` and `organization.read`.
+**SEPA Transfer > Create** sends money to a beneficiary. It needs OAuth2 with the scopes `payment.write` and `organization.read`.
 
 1. **Name check:** The node asks the bank of the payee whether the name belongs to the IBAN, which is a legal requirement. If the result is not a full match, the node stops and sends nothing. You can allow other results under **Also Send If the Name Check Returns**.
 2. **Approval:** Unless the beneficiary is trusted, Qonto sends a notification to the paired phone of the user who connected the account. The node waits for the approval for up to 15 minutes. Nothing happens without it.
@@ -296,6 +298,15 @@ For workflows that run without a person:
 
 - **Trusted beneficiaries** need no approval. Trust them in the Qonto app, or with **Beneficiary > Trust**. Anyone who can change the workflow can then send money to them.
 - **Request > Create Transfer Request** only prepares a transfer. Somebody checks and approves it later in the Qonto app. Use this if you are not sure.
+
+**Recurring Transfer > Create** sends the same amount regularly, for example the rent. It has the same name check, and Qonto always asks for an approval. Enter a last transfer, or cancel it with **Recurring Transfer > Cancel** when you no longer need it.
+
+**Bulk Transfer > Create** sends up to 400 transfers with one approval, for example salaries.
+
+- Pass the transfers as a list, for example from an **Aggregate** node: `[{ "name": "Acme", "iban": "DE89…", "amount": "12.50", "reference": "Invoice 1" }]`.
+- The node checks all entries and all names first. If one of them is wrong, it sends nothing.
+- Qonto creates the transfers in the background. **Bulk Transfer > Get** shows the result for each transfer.
+- **Request > Create Multi Transfer Request** takes the same list, but only prepares the transfers for somebody to approve.
 
 Transfers above 30,000 euros need an attachment. Use **Internal Transfer** between your own accounts.
 
@@ -311,7 +322,7 @@ Every transfer operation has an **Idempotency Key** field. If Qonto receives the
 ## Known limitations
 
 - **Tests:** The automated tests use a mocked API that follows the Qonto documentation. Version 3, both triggers and OAuth2 have not been used with a real Qonto account yet.
-- **Not available:** Insurance contracts, bulk, recurring and international transfers, terminals and direct debits. Use the n8n **HTTP Request** node with the Qonto credential for these.
+- **Not available:** Insurance contracts, recurring invoices, international transfers, terminals and direct debits. Use the n8n **HTTP Request** node with the Qonto credential for these.
 - **Sandbox:** The Qonto sandbox requires a staging token from the Developer Portal, which you enter in the credential. The node sends it with every request. Connecting an OAuth2 credential to the sandbox probably still fails, because n8n cannot add this token when it requests the access token. This was not tested.
 
 ## Development
@@ -361,7 +372,7 @@ Please report bugs in the [issue tracker](https://github.com/DtNeo/n8n-qonto-nod
 
 ### Unreleased
 
-- Version 3 of the node, with transactions, attachments, bank accounts, statements, labels, members, requests, suppliers, supplier invoices, clients, products, client invoices, credit notes, quotes, invoicing settings, cash flow planning, teams, payment links, payment reminders, cards, the organization, beneficiaries, and internal and SEPA transfers. SEPA transfers check the name of the payee and wait for the approval in the Qonto app. Existing workflows stay on version 2.
+- Version 3 of the node, with transactions, attachments, bank accounts, statements, labels, members, requests, suppliers, supplier invoices, clients, products, client invoices, credit notes, quotes, invoicing settings, cash flow planning, teams, payment links, payment reminders, cards, the organization, beneficiaries, and internal, SEPA, recurring and bulk transfers. Transfers to others check the name of the payee and wait for the approval in the Qonto app. Existing workflows stay on version 2.
 - Qonto Polling Trigger, which starts a workflow for new or changed transactions, supplier invoices and client invoices, and for new attachments, requests and statements.
 - Qonto Trigger, which receives events from Qonto as webhooks and checks their signature. Needs OAuth2.
 - OAuth2: a default for the scopes, which keeps the connection alive after one hour, corrected sandbox addresses, the staging token for the sandbox and a guide. Connected credentials keep their scopes. Add `offline_access` and connect again if yours ends after one hour.

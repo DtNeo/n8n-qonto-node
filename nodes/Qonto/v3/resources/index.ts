@@ -2,6 +2,7 @@ import { Resource } from '../types';
 import { attachment } from './attachment';
 import { bankAccount } from './bankAccount';
 import { beneficiary } from './beneficiary';
+import { bulkTransfer } from './bulkTransfer';
 import { card } from './card';
 import { cashFlowCategory } from './cashFlowCategory';
 import { cashFlowScenario } from './cashFlowScenario';
@@ -17,6 +18,7 @@ import { organization } from './organization';
 import { paymentLink } from './paymentLink';
 import { product } from './product';
 import { quote } from './quote';
+import { recurringTransfer } from './recurringTransfer';
 import { reminder } from './reminder';
 import { request } from './request';
 import { statement } from './statement';
@@ -31,6 +33,7 @@ export const resources: Resource[] = [
 	attachment,
 	bankAccount,
 	beneficiary,
+	bulkTransfer,
 	card,
 	cashFlowCategory,
 	cashFlowScenario,
@@ -47,6 +50,7 @@ export const resources: Resource[] = [
 	reminder,
 	product,
 	quote,
+	recurringTransfer,
 	request,
 	transfer,
 	statement,

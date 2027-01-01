@@ -381,12 +381,12 @@ const OPERATIONS = {
 		response: list('requests'),
 	},
 	'request/createTransfer': {
-		parameters: { amount: '12.50', payeeIban: 'de89 3704', additionalFields: { scheduledDate: '2027-02-01' } },
+		parameters: { amount: '12.50', payeeIban: 'de89 3704 0044 0532 0130 00', additionalFields: { scheduledDate: '2027-02-01' } },
 		request: 'POST requests/transfers',
 		body: {
 			request_transfer: {
 				credit_account_name: 'test-payeeName',
-				credit_iban: 'DE893704',
+				credit_iban: 'DE89370400440532013000',
 				credit_account_currency: 'EUR',
 				amount: '12.50',
 				currency: 'EUR',
@@ -802,17 +802,43 @@ const OPERATIONS = {
 		},
 		response: { request_flash_card: { id: '1' } },
 	},
+	'bulkTransfer/getAll': {
+		request: 'GET sepa/bulk_transfers',
+		query: page,
+		response: list('bulk_transfers'),
+	},
+	'bulkTransfer/get': {
+		request: 'GET sepa/bulk_transfers/test-bulkTransferId',
+		response: { bulk_transfer: { id: '1' } },
+	},
+	'recurringTransfer/getAll': {
+		request: 'GET sepa/recurring_transfers',
+		query: page,
+		response: list('recurring_transfers'),
+	},
+	'recurringTransfer/get': {
+		request: 'GET sepa/recurring_transfers/test-recurringTransferId',
+		response: { recurring_transfer: { id: '1' } },
+	},
+	'recurringTransfer/cancel': {
+		request: 'POST sepa/recurring_transfers/test-recurringTransferId/cancel',
+		response: '',
+		output: { success: true, id: 'test-recurringTransferId' },
+	},
 };
 
 /** Operations with several requests, which have their own test files. */
 const TESTED_ELSEWHERE = [
+	'bulkTransfer/create',
 	'card/create',
 	'card/createMany',
 	'card/updateOptions',
 	'client/update',
 	'paymentLink/createForInvoice',
+	'recurringTransfer/create',
 	'reminder/create',
 	'reminder/update',
+	'request/createMultiTransfer',
 	'supplier/update',
 	'transfer/create',
 ];

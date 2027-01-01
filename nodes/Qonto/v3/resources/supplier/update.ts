@@ -2,6 +2,7 @@ import { IDataObject, NodeOperationError } from 'n8n-workflow';
 
 import { encodePathSegment, qontoRequest } from '../../../shared';
 import { withoutEmpty } from '../../fields';
+import { isIban } from '../../payments';
 import { Operation } from '../../types';
 import { detailsField, toSupplier } from './fields';
 import { supplierIdField } from './get';
@@ -14,12 +15,8 @@ const SENSITIVE: Record<string, string> = { iban: 'IBAN', vat_number: 'VAT Numbe
 
 function isReadable(name: string, value: unknown): boolean {
 	const text = String(value).replace(/\s/g, '').toUpperCase();
-	if (name !== 'iban') return /^[A-Z0-9][A-Z0-9./-]*$/.test(text) && !/X{3}/.test(text);
-
 	// The check digits of an IBAN only match if no character was replaced
-	if (!/^[A-Z]{2}\d{2}[A-Z0-9]+$/.test(text)) return false;
-	const digits = (text.slice(4) + text.slice(0, 4)).replace(/[A-Z]/g, (letter) => String(letter.charCodeAt(0) - 55));
-	return BigInt(digits) % BigInt(97) === BigInt(1);
+	return name === 'iban' ? isIban(text) : /^[A-Z0-9][A-Z0-9./-]*$/.test(text) && !/X{3}/.test(text);
 }
 
 export const update: Operation = {
