@@ -1,6 +1,7 @@
 import { NodeOperationError } from 'n8n-workflow';
 
 import { qontoRequest } from '../../../shared';
+import { idempotencyKeyField } from '../../fields';
 import { Operation } from '../../types';
 
 export const create: Operation = {
@@ -42,15 +43,7 @@ export const create: Operation = {
 			default: '',
 			description: 'The text shown on the transfer, at most 99 characters',
 		},
-		{
-			displayName: 'Idempotency Key',
-			name: 'idempotencyKey',
-			type: 'string',
-			default: '',
-			placeholder: 'e.g. {{ $json.invoiceId }}',
-			description:
-				'A unique value for this transfer, such as an invoice ID. Qonto makes only one transfer if it receives the same key again within 30 minutes. A random key is used if this is empty.',
-		},
+		idempotencyKeyField('transfer'),
 	],
 	async execute(itemIndex, { idempotencyKeys }) {
 		const read = (name: string) => String(this.getNodeParameter(name, itemIndex)).trim();

@@ -14,7 +14,7 @@ afterEach(() => mock.timers.reset());
 function createWorkflow(parameters, transactions = []) {
 	const staticData = {};
 	const requests = [];
-	const qonto = { transactions, error: undefined };
+	const qonto = { transactions, invoices: [], error: undefined };
 	const values = {
 		authentication: 'logKey',
 		bankAccountIds: ['account-1'],
@@ -44,6 +44,9 @@ function createWorkflow(parameters, transactions = []) {
 								{ id: 'account-2', status: 'closed' },
 							],
 						};
+					}
+					if (path === 'supplier_invoices') {
+						return { supplier_invoices: qonto.invoices, meta: { current_page: 1, total_pages: 1 } };
 					}
 					const found = qonto.transactions.filter(
 						({ updated_at, status }) =>
@@ -179,6 +182,30 @@ test('only new attachments are reported, together with their transaction', async
 	assert.deepEqual(requests.at(-1).qs.includes, ['attachments']);
 	wait(5);
 	assert.equal(await poll(), null);
+});
+
+test('supplier invoices are reported when they arrive and when they change', async () => {
+	const created = createWorkflow({ event: 'supplierInvoiceCreated', includeCreditNotes: false });
+	const updated = createWorkflow({ event: 'supplierInvoiceUpdated' });
+	await created.poll();
+	await updated.poll();
+
+	const invoice = { id: 'invoice', created_at: at(2), updated_at: at(2) };
+	created.qonto.invoices = [invoice];
+	updated.qonto.invoices = [invoice];
+	created.wait(5);
+	assert.deepEqual(ids(await created.poll()), ['invoice']);
+	assert.deepEqual(ids(await updated.poll()), ['invoice']);
+	assert.deepEqual(created.requests.at(-1).qs.filter, {
+		created_at_from: at(-5),
+		exclude_credit_notes: true,
+	});
+	assert.deepEqual(updated.requests.at(-1).qs.filter, { updated_at_from: at(-5) });
+
+	invoice.updated_at = at(7);
+	created.wait(5);
+	assert.equal(await created.poll(), null);
+	assert.deepEqual(ids(await updated.poll()), ['invoice']);
 });
 
 test('all active accounts are used if none is selected', async () => {

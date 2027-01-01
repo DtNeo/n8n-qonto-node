@@ -79,6 +79,67 @@ const OPERATIONS = {
 		response: list('statements'),
 	},
 	'statement/get': { request: 'GET statements/test-statementId', response: { statement: { id: '1' } } },
+	'supplier/getAll': {
+		request: 'POST suppliers/search',
+		body: {
+			filter: {},
+			sort: { field: 'name', direction: 'asc' },
+			pagination: { page: 1, per_page: 50 },
+		},
+		response: list('suppliers'),
+	},
+	'supplier/get': { request: 'GET suppliers/test-supplierId', response: { id: '1' } },
+	'supplier/create': {
+		parameters: { details: { iban: 'DE89 3704 0044 0532 0130 00', city: 'Berlin', email: '' } },
+		request: 'POST suppliers',
+		body: {
+			supplier: {
+				name: 'test-supplierName',
+				address: { city: 'Berlin' },
+				payment_details: { iban: 'DE89370400440532013000' },
+			},
+		},
+		response: { supplier: { id: '1' } },
+	},
+	'supplierInvoice/getAll': {
+		parameters: {
+			filters: { status: 'to_pay', supplierIds: 'a, b', createdAfter: '2027-01-01T00:00:00Z' },
+		},
+		request: 'GET supplier_invoices',
+		query: {
+			...page,
+			filter: {
+				status: 'to_pay',
+				supplier_id: ['a', 'b'],
+				created_at_from: '2027-01-01T00:00:00.000Z',
+			},
+			sort_by: 'created_at:desc',
+		},
+		response: list('supplier_invoices'),
+	},
+	'supplierInvoice/get': {
+		request: 'GET supplier_invoices/test-supplierInvoiceId',
+		response: { supplier_invoice: { id: '1' } },
+	},
+	'supplierInvoice/upload': {
+		request: 'POST supplier_invoices/bulk',
+		response: { supplier_invoices: [{ id: '1' }], errors: [] },
+	},
+	'supplierInvoice/markAsPaid': {
+		parameters: { paymentDate: '2026-12-31T23:30:00Z' },
+		request: 'POST supplier_invoices/test-supplierInvoiceId/mark_as_paid',
+		body: { supplier_invoice: { payment_date: '2027-01-01' } },
+		response: { id: '1' },
+	},
+	'supplierInvoice/unmarkAsPaid': {
+		request: 'POST supplier_invoices/test-supplierInvoiceId/unmark_as_paid',
+		response: { id: '1' },
+	},
+	'supplierInvoice/reject': {
+		request: 'POST supplier_invoices/test-supplierInvoiceId/reject',
+		body: { supplier_invoice: { declined_note: 'test-declinedNote' } },
+		response: { id: '1' },
+	},
 	'transaction/getAll': {
 		request: 'GET transactions',
 		query: { ...page, bank_account_id: 'test-bankAccountId', sort_by: 'settled_at:desc' },
@@ -96,9 +157,12 @@ const OPERATIONS = {
 	},
 };
 
+/** Operations with several requests, which have their own test files. */
+const TESTED_ELSEWHERE = ['supplier/update'];
+
 test('every operation in the editor is covered by this file', () => {
 	const offered = listOperations().map(({ resource, operation }) => `${resource}/${operation}`);
-	assert.deepEqual(offered.sort(), Object.keys(OPERATIONS).sort());
+	assert.deepEqual(offered.sort(), [...Object.keys(OPERATIONS), ...TESTED_ELSEWHERE].sort());
 });
 
 for (const [name, expected] of Object.entries(OPERATIONS)) {

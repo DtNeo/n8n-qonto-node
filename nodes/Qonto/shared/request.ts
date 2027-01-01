@@ -26,6 +26,8 @@ export interface QontoRequest {
 	query?: IDataObject;
 	body?: IDataObject | FormData;
 	idempotencyKey?: string;
+	/** The request only reads data, although it is not a GET request. */
+	isReadOnly?: boolean;
 	/** Return the body as a file instead of parsing it as JSON. */
 	asFile?: boolean;
 	itemIndex?: number;
@@ -70,7 +72,16 @@ function toNodeError(this: QontoContext, error: any, itemIndex?: number): NodeAp
 
 /** Send a request to the Qonto API and return the response body. */
 export async function qontoRequest(this: QontoContext, request: QontoRequest): Promise<any> {
-	const { method = 'GET', endpoint, query = {}, body, idempotencyKey, asFile, itemIndex } = request;
+	const {
+		method = 'GET',
+		endpoint,
+		query = {},
+		body,
+		idempotencyKey,
+		isReadOnly = method === 'GET',
+		asFile,
+		itemIndex,
+	} = request;
 	const credentialType = getCredentialType.call(this);
 	const credentials = await this.getCredentials(credentialType);
 
@@ -88,7 +99,7 @@ export async function qontoRequest(this: QontoContext, request: QontoRequest): P
 	else options.json = true;
 
 	// A repeated request must not change anything twice
-	const canRetry = method === 'GET' || idempotencyKey !== undefined;
+	const canRetry = isReadOnly || idempotencyKey !== undefined;
 
 	for (let attempt = 0; ; attempt++) {
 		try {
@@ -108,6 +119,8 @@ export interface QontoList {
 	/** Name of the list in the response, if it differs from the endpoint. */
 	key?: string;
 	query?: IDataObject;
+	/** Search criteria, for lists that Qonto offers as a POST request. */
+	search?: IDataObject;
 	/** Maximum number of entries. All entries are read if it is omitted. */
 	limit?: number;
 	itemIndex?: number;
@@ -117,15 +130,18 @@ const MAX_PER_PAGE = 100;
 
 /** Read a list page by page. */
 export async function qontoRequestAll(this: QontoContext, list: QontoList): Promise<IDataObject[]> {
-	const { endpoint, key = endpoint, query = {}, limit = Infinity, itemIndex } = list;
+	const { endpoint, key = endpoint, query = {}, search, limit = Infinity, itemIndex } = list;
 	const perPage = Math.min(limit, MAX_PER_PAGE);
 	const entries: IDataObject[] = [];
 
 	for (let page = 1; ; page++) {
+		const pagination = { page, per_page: perPage };
 		const response = await qontoRequest.call(this, {
 			endpoint,
-			query: { ...query, page, per_page: perPage },
 			itemIndex,
+			...(search
+				? { method: 'POST', isReadOnly: true, query, body: { ...search, pagination } }
+				: { query: { ...query, ...pagination } }),
 		});
 
 		const pageEntries = response?.[key];
