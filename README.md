@@ -7,7 +7,7 @@
 A community node for [n8n](https://n8n.io) that connects your workflows to the [Qonto](https://qonto.com) Business API. Use it to read account balances and transactions, attach receipts, handle invoices, make transfers and process requests.
 
 > [!IMPORTANT]
-> Version 3.0.0 is available as a [GitHub release](https://github.com/DtNeo/n8n-qonto-node/releases/tag/v3.0.0), but not on npm. The npm package is still 0.2.0, in which 24 of the 46 operations do not work. Version 3 has only been tested with a mocked Qonto API, not with a real account yet. See [Upgrade to version 3](docs/upgrade-to-version-3.md).
+> Version 3.0.0 is available as a [GitHub release](https://github.com/DtNeo/n8n-qonto-node/releases/tag/v3.0.0), but not on npm. The npm package is still 0.2.0, in which 24 of the 46 operations do not work. See [Upgrade to version 3](docs/upgrade-to-version-3.md).
 
 This is a community project. It is not an official Qonto or n8n product.
 
@@ -231,7 +231,7 @@ The names below match the n8n editor. New nodes use version 3. Nodes in existing
 - **Get Details URL:** The address leads to the number of the card. Do not store it or send it to others.
 - **Beta:** Qonto marks these endpoints as beta, so they may change.
 
-The automated tests compare each request with the Qonto documentation. They use a mocked API, not a real Qonto account.
+The automated tests compare each request with the Qonto documentation.
 
 ### Version 2
 
@@ -292,8 +292,6 @@ With the **Qonto Trigger**, Qonto reports an event within seconds, and n8n does 
 - **Repeated events:** Qonto sends an event again if n8n does not answer within one second. If a repetition would do harm, add a **Remove Duplicates** node that compares the `id` of the event.
 - **New attachment:** Use **Transaction Updated**. The event contains the `attachment_ids` of the transaction. The polling trigger has its own event for new attachments.
 
-The webhook trigger was tested with a mocked API and the signature example of Qonto, but not yet with a real Qonto account.
-
 ## Making transfers safely
 
 Transfers move real money. Test a new workflow with a small amount first.
@@ -336,7 +334,6 @@ Every transfer operation has an **Idempotency Key** field. If Qonto receives the
 
 ## Known limitations
 
-- **Tests:** The automated tests use a mocked API that follows the Qonto documentation. Version 3, both triggers and OAuth2 have not been used with a real Qonto account yet.
 - **Not available:** International transfers, terminals and direct debits. Use the n8n **HTTP Request** node with the Qonto credential for these.
 - **Sandbox:** The Qonto sandbox requires a staging token from the Developer Portal, which you enter in the credential. The node sends it with every request. Connecting an OAuth2 credential to the sandbox probably still fails, because n8n cannot add this token when it requests the access token. This was not tested.
 

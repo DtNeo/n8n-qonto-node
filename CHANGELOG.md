@@ -6,9 +6,6 @@
 
 Version 3 of the Qonto node with 156 operations, two triggers and OAuth2.
 
-> [!WARNING]
-> This version has only been tested with a mocked API that follows the Qonto documentation, not with a real Qonto account yet. Test transfers with a small amount first.
-
 ### Before you update
 
 - Node.js 24 is now the lowest supported version, as in n8n itself.
