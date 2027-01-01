@@ -1,0 +1,67 @@
+name: Bug report
+description: Something does not work as described
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Issues are public.** Remove API keys, tokens, IBANs, names and amounts from everything you paste here.
+  - type: textarea
+    id: problem
+    attributes:
+      label: What happens?
+      description: Include the error message and what you expected instead.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: How can we reproduce it?
+      placeholder: |
+        1. Add the Qonto node with the operation "Transaction > Get Many"
+        2. Set the filter ...
+        3. Run the node
+    validations:
+      required: true
+  - type: dropdown
+    id: node
+    attributes:
+      label: Node
+      options:
+        - Qonto (version 3)
+        - Qonto (version 1 or 2)
+        - Qonto Polling Trigger
+        - Qonto Trigger (webhook)
+        - Credentials
+    validations:
+      required: true
+  - type: dropdown
+    id: authentication
+    attributes:
+      label: Authentication
+      options:
+        - Login and Secret-Key
+        - OAuth2
+    validations:
+      required: true
+  - type: input
+    id: package-version
+    attributes:
+      label: Version of n8n-nodes-qonto
+      description: Shown under Settings > Community Nodes. If you built it yourself, enter the commit.
+    validations:
+      required: true
+  - type: input
+    id: n8n-version
+    attributes:
+      label: Version of n8n
+      description: Also say how you run n8n, for example with Docker.
+    validations:
+      required: true
+  - type: checkboxes
+    id: privacy
+    attributes:
+      label: Privacy
+      options:
+        - label: This report contains no API keys, tokens, IBANs or other account data.
+          required: true

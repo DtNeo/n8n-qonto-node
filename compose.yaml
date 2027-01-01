@@ -1,4 +1,4 @@
-# Local n8n with the nodes of this repository. See "Development" in the README.
+# Local n8n with the nodes of this repository. See CONTRIBUTING.md.
 #
 #   docker compose up                  n8n on http://localhost:5678
 #   docker compose --profile mock up   the same, with a mocked Qonto API as the sandbox
