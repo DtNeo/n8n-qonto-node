@@ -1,26 +1,18 @@
-import { IDataObject, NodeOperationError } from 'n8n-workflow';
+import { IDataObject } from 'n8n-workflow';
 
-import { encodePathSegment, qontoRequest, toCalendarDate } from '../../../shared';
+import { qontoRequest, toCalendarDate } from '../../../shared';
 import { bankAccountField, idempotencyKeyField, withoutEmpty } from '../../fields';
 import {
 	amountField,
 	approvalField,
-	PayeeCheck,
+	checkPayee,
+	nameCheckField,
+	payeeFields,
 	readAmount,
-	toIban,
+	readPayee,
 	toList,
-	verifyPayee,
 } from '../../payments';
 import { Operation } from '../../types';
-
-/** Say why the transfer was not made, so that the user can decide what to do. */
-function describe({ result, matchedName }: PayeeCheck, name: string): string {
-	if (result === 'CLOSE_MATCH') {
-		return `The name "${name}" is only similar to the account holder${matchedName ? `, "${matchedName}"` : ''}`;
-	}
-	if (result === 'NO_MATCH') return `The name "${name}" does not belong to the IBAN`;
-	return `The bank could not check whether the name "${name}" belongs to the IBAN`;
-}
 
 export const create: Operation = {
 	name: 'Create',
@@ -30,50 +22,7 @@ export const create: Operation = {
 	needsOAuth2: true,
 	fields: [
 		{ ...bankAccountField, displayName: 'From Bank Account Name or ID' },
-		{
-			displayName: 'Payee',
-			name: 'payee',
-			type: 'options',
-			options: [
-				{
-					name: 'Existing Beneficiary',
-					value: 'beneficiary',
-					description: 'A trusted beneficiary does not need an approval in the Qonto app',
-				},
-				{
-					name: 'Name and IBAN',
-					value: 'details',
-					description: 'Qonto adds the payee as a beneficiary that is not trusted',
-				},
-			],
-			default: 'beneficiary',
-		},
-		{
-			displayName: 'Beneficiary ID',
-			name: 'beneficiaryId',
-			type: 'string',
-			required: true,
-			default: '',
-			displayOptions: { show: { payee: ['beneficiary'] } },
-			description: 'The UUID of the beneficiary, for example from "Beneficiary > Get Many"',
-		},
-		{
-			displayName: 'Payee Name',
-			name: 'payeeName',
-			type: 'string',
-			required: true,
-			default: '',
-			displayOptions: { show: { payee: ['details'] } },
-			description: 'The name of the account holder. Qonto uses it for an existing beneficiary with the same IBAN, too.',
-		},
-		{
-			displayName: 'Payee IBAN',
-			name: 'payeeIban',
-			type: 'string',
-			required: true,
-			default: '',
-			displayOptions: { show: { payee: ['details'] } },
-		},
+		...payeeFields,
 		amountField,
 		{
 			displayName: 'Reference',
@@ -83,23 +32,7 @@ export const create: Operation = {
 			default: '',
 			description: 'The text shown on the transfer, at most 140 characters',
 		},
-		{
-			displayName: 'Also Send If the Name Check Returns',
-			name: 'acceptedResults',
-			type: 'multiOptions',
-			options: [
-				{
-					name: 'Check Not Possible',
-					value: 'NOT_POSSIBLE',
-					description: 'The bank of the payee does not support the check for this account',
-				},
-				{ name: 'Different Name', value: 'NO_MATCH', description: 'The money may go to the wrong person' },
-				{ name: 'Similar Name', value: 'CLOSE_MATCH', description: 'For example if a part of the name is missing' },
-			],
-			default: [],
-			description:
-				'The transfer is always sent if the name matches the IBAN. With any other result it stops, unless you select the result here.',
-		},
+		nameCheckField,
 		approvalField,
 		idempotencyKeyField('transfer'),
 		{
@@ -137,38 +70,15 @@ export const create: Operation = {
 		const fields = this.getNodeParameter('additionalFields', itemIndex) as IDataObject;
 		const scheduledDate = fields.scheduledDate && toCalendarDate(fields.scheduledDate, this.getTimezone());
 
-		let payee: { name: string; iban: string };
-		let target: IDataObject;
-		if (read('payee') === 'beneficiary') {
-			const id = read('beneficiaryId');
-			const { beneficiary } = await qontoRequest.call(this, {
-				endpoint: `sepa/beneficiaries/${encodePathSegment(id)}`,
-				itemIndex,
-			});
-			payee = { name: beneficiary.name, iban: beneficiary.iban };
-			target = { beneficiary_id: id };
-		} else {
-			payee = { name: read('payeeName'), iban: toIban(read('payeeIban')) };
-			target = { beneficiary: payee };
-		}
-
-		const check = await verifyPayee.call(this, itemIndex, payee);
-		const accepted = this.getNodeParameter('acceptedResults', itemIndex) as string[];
-		if (check.result !== 'MATCH' && !accepted.includes(check.result)) {
-			throw new NodeOperationError(this.getNode(), describe(check, payee.name), {
-				itemIndex,
-				description:
-					'The transfer was not sent. Correct the name, or allow this result under "Also Send If the Name Check Returns".',
-			});
-		}
-
+		const payee = await readPayee.call(this, itemIndex);
+		const check = await checkPayee.call(this, itemIndex, payee);
 		const { transfer } = await qontoRequest.call(this, {
 			method: 'POST',
 			endpoint: 'sepa/transfers',
 			body: {
 				vop_proof_token: check.proofToken,
 				transfer: {
-					...target,
+					...payee.target,
 					bank_account_id: read('bankAccountId'),
 					amount,
 					reference: read('reference'),

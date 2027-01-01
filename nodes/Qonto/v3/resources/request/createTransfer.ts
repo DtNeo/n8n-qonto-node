@@ -2,7 +2,7 @@ import { IDataObject } from 'n8n-workflow';
 
 import { qontoRequest, toCalendarDate } from '../../../shared';
 import { idempotencyKeyField, withoutEmpty } from '../../fields';
-import { amountField, readAmount, toIban, toList } from '../../payments';
+import { amountField, readAmount, readIban, toIban, toList } from '../../payments';
 import { Operation } from '../../types';
 
 export const createTransfer: Operation = {
@@ -66,7 +66,7 @@ export const createTransfer: Operation = {
 			body: {
 				request_transfer: {
 					credit_account_name: read('payeeName'),
-					credit_iban: toIban(read('payeeIban')),
+					credit_iban: readIban.call(this, read('payeeIban'), itemIndex),
 					credit_account_currency: 'EUR',
 					amount: readAmount.call(this, itemIndex),
 					currency: 'EUR',
