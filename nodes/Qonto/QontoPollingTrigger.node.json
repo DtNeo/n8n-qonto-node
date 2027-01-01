@@ -1,0 +1,14 @@
+{
+	"node": "n8n-nodes-qonto.qontoPollingTrigger",
+	"nodeVersion": "1.0",
+	"codexVersion": "1.0",
+	"categories": ["Finance & Accounting"],
+	"resources": {
+		"primaryDocumentation": [
+			{ "url": "https://github.com/DtNeo/n8n-qonto-node#polling-trigger" }
+		],
+		"credentialDocumentation": [
+			{ "url": "https://github.com/DtNeo/n8n-qonto-node#credentials" }
+		]
+	}
+}

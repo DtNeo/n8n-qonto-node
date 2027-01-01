@@ -17,6 +17,7 @@ This is a community project. It is not an official Qonto or n8n product.
 - [Credentials](#credentials)
 - [Quick start](#quick-start)
 - [Operations](#operations)
+- [Polling trigger](#polling-trigger)
 - [Making transfers safely](#making-transfers-safely)
 - [Known limitations](#known-limitations)
 - [Development](#development)
@@ -176,6 +177,22 @@ These 24 operations can be selected in the editor, but never send a request to Q
 
 These operations will not be repaired in version 2. Use version 3, or call the endpoint with the n8n **HTTP Request** node. The [Qonto API reference](https://docs.qonto.com/api-reference/introduction) describes all endpoints.
 
+## Polling trigger
+
+The **Qonto Polling Trigger** checks Qonto at the interval you set under **Poll Times** and starts the workflow when something has changed. It works with an API key and needs no public address for n8n.
+
+| Event | Starts the workflow |
+| --- | --- |
+| New Attachment on a Transaction | For each receipt or other file added to a transaction. The output contains the download link and the transaction |
+| New or Updated Transaction | For each transaction that is created or changed, for example its note or status |
+| New Transaction | Once for each transaction that appears with one of the selected statuses |
+
+- **Start:** The trigger reports what happens after you activate the workflow. If you change the event or its filters, it starts again from that moment.
+- **Nothing is skipped:** After a failed check or a restart, the next check covers the missed time.
+- **Nothing is repeated:** The trigger remembers what it has reported, for 30 days in most events.
+- **Testing:** **Fetch Test Event** returns up to three recent entries.
+- **Interval:** Every 5 to 15 minutes is enough for most workflows. Each check sends at least one request per bank account.
+
 ## Making transfers safely
 
 Transfers move real money. Test a new workflow with a small amount first.
@@ -221,9 +238,10 @@ npm test
 | `nodes/Qonto/Qonto.node.ts` | Selects the node version |
 | `nodes/Qonto/v3/resources/` | Version 3: one folder per resource, one file per operation with its fields and its request |
 | `nodes/Qonto/v2/` | Version 2, which only receives fixes |
+| `nodes/Qonto/QontoPollingTrigger.node.ts`, `nodes/Qonto/polling/` | Polling trigger and its events |
 | `nodes/Qonto/shared/` | API requests, pagination, date handling and idempotency keys |
 | `credentials/` | API key and OAuth2 credentials |
-| `test/v2/`, `test/v3/` | Automated tests for each version |
+| `test/v2/`, `test/v3/`, `test/trigger/` | Automated tests for each version and the trigger |
 
 ### Contributing
 
@@ -242,6 +260,7 @@ Please report bugs in the [issue tracker](https://github.com/DtNeo/n8n-qonto-nod
 ### Unreleased
 
 - Version 3 of the node, with transactions, attachments, bank accounts, statements, labels, members, requests, the organization and internal transfers. Existing workflows stay on version 2.
+- Qonto Polling Trigger, which starts a workflow for new or changed transactions and new attachments.
 - Long lists are read page by page without repeated entries or endless requests.
 - All transfer operations use the idempotency key you enter. Before, two of them replaced it with a random key.
 - Items that share an idempotency key cause an error, and no transfer is made for them.
