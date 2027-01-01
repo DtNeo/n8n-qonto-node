@@ -155,3 +155,88 @@ test('an invoice is never created twice after too many requests', async () => {
 	);
 	assert.equal(requests.length, 1);
 });
+
+const recurring = {
+	id: '1',
+	status: 'active',
+	client_id: 'c-1',
+	client_name: 'Acme',
+	start_date: '2027-01-01',
+	frequency: { value: 1, recurrence: 'monthly' },
+	payment_terms_days: 30,
+	invoice_status: 'draft',
+	purchase_order: 'PO',
+	project_reference: '',
+	contract_reference: '',
+	terms_and_conditions: 'Terms',
+	header: '',
+	footer: '',
+	currency: 'EUR',
+	amount_due: { value: '119', currency: 'EUR' },
+	bank_account: { iban: 'DE89370400440532013000', bic: 'X' },
+	email_template: { send_to: ['a@b.test'], copy_to_self: false, email_title: 'Invoice', email_body: 'Hi' },
+	direct_debit_enabled: true,
+	direct_debit_mandate_id: 'm-1',
+	is_einvoice: false,
+	items: [
+		{
+			title: 'Hosting',
+			description: '',
+			quantity: '1',
+			unit_price: { value: '100', currency: 'EUR' },
+			vat_rate: '0.19',
+		},
+	],
+};
+const keptFields = {
+	client_id: 'c-1',
+	start_date: '2027-01-01',
+	frequency: { value: 1, recurrence: 'monthly' },
+	payment_terms_days: 30,
+	invoice_status: 'draft',
+	currency: 'EUR',
+	email_template: recurring.email_template,
+	purchase_order: 'PO',
+	terms_and_conditions: 'Terms',
+	bank_account: { iban: 'DE89370400440532013000' },
+	items: [
+		{
+			title: 'Hosting',
+			quantity: '1',
+			unit_price: { value: '100', currency: 'EUR' },
+			vat_rate: '0.19',
+		},
+	],
+};
+
+test('an update of a recurring invoice keeps everything else', async () => {
+	const update = async (updateFields) => {
+		const { requests } = await runNode(
+			{ resource: 'recurringInvoice', operation: 'update', recurringInvoiceId: '1', updateFields },
+			{ respond: () => ({ recurring_invoice: recurring }) },
+		);
+		assert.equal(requests[1].method, 'PUT');
+		return requests[1].body;
+	};
+	assert.deepEqual(await update({ endDate: '2027-12-31' }), { ...keptFields, end_date: '2027-12-31' });
+	assert.deepEqual(await update({ paymentTerms: 0, sendTo: 'new@b.test' }), {
+		...keptFields,
+		payment_terms_days: 0,
+		email_template: { ...recurring.email_template, send_to: ['new@b.test'] },
+	});
+});
+
+test('a recurring invoice without VAT uses its own name for the exemption code', async () => {
+	const item = { title: 'A', quantity: 1, unitPrice: 10, vatRate: 0, vatExemptionReason: 'S19.1' };
+	const { requests } = await runNode(
+		{
+			resource: 'recurringInvoice',
+			operation: 'create',
+			startDate: '2027-02-01',
+			items: { item: [item] },
+		},
+		{ respond: () => ({ recurring_invoice: { id: '1' } }) },
+	);
+	assert.equal(requests[0].body.items[0].vat_exemption_code, 'S19.1');
+	assert.equal('vat_exemption_reason' in requests[0].body.items[0], false);
+});
