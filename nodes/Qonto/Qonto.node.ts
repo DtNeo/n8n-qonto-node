@@ -9,8 +9,10 @@ import {
 import {
 	encodePathSegment,
 	handleListing,
+	IdempotencyKeys,
 	isEmpty,
-	qontoApiRequest
+	qontoApiRequest,
+	toUtcDateTime,
 } from './helpers';
 
 import {
@@ -142,13 +144,15 @@ export class Qonto implements INodeType {
 		const resource = this.getNodeParameter('resource', 0) as string;
 		const operation = this.getNodeParameter('operation', 0) as string;
 
-		let headers: IDataObject = {};
-		const query: IDataObject = {};
-
-		let responseData;
 		const returnData: IDataObject[] = [];
+		const idempotencyKeys = new IdempotencyKeys(this, items.length);
 
 		for (let i = 0; i < items.length; i++) {
+			// Created per item, so that filters and headers never carry over to the next item
+			let headers: IDataObject = {};
+			const query: IDataObject = {};
+			let responseData;
+
 			try {
 
 // ------------------------
@@ -181,10 +185,9 @@ if (resource === 'externalTransfers') {
 	if (operation === 'createAnExternalTransfer') {
 		const endpoint = 'external_transfers';
 
-		const idempotencyKey = uuid();
 		headers = {
 			...headers,
-			'X-Qonto-Idempotency-Key': idempotencyKey,
+			'X-Qonto-Idempotency-Key': idempotencyKeys.get(i),
 		};
 
 		const externalTransfer: IDataObject = {
@@ -219,10 +222,9 @@ if (resource === 'externalTransfers') {
 	if (operation === 'createExternalTransfersWithCreditorData') {
 		const endpoint = 'external_transfers/checkout';
 
-		const idempotencyKey = this.getNodeParameter('idempotency_key', i, null) as string | null;
 		headers = {
 			...headers,
-			'X-Qonto-Idempotency-Key': idempotencyKey || uuid(),
+			'X-Qonto-Idempotency-Key': idempotencyKeys.get(i),
 		};
 
 		const debit_iban = this.getNodeParameter('debit_iban', i) as string;
@@ -273,10 +275,10 @@ if (resource === 'externalTransfers') {
 				query['status[]'] = filters.status;
 			}
 			if (filters.updated_at_from) {
-				query.updated_at_from = filters.updated_at_from;
+				query.updated_at_from = toUtcDateTime(filters.updated_at_from);
 			}
 			if (filters.updated_at_to) {
-				query.updated_at_to = filters.updated_at_to;
+				query.updated_at_to = toUtcDateTime(filters.updated_at_to);
 			}
 			if (filters.beneficiary_ids) {
 				query['beneficiary_ids[]'] = filters.beneficiary_ids;
@@ -323,10 +325,10 @@ if (resource === 'beneficiaries') {
 			}
 
 			if (filters.updated_at_from) {
-				query.updated_at_from = filters.updated_at_from;
+				query.updated_at_from = toUtcDateTime(filters.updated_at_from);
 			}
 			if (filters.updated_at_to) {
-				query.updated_at_to = filters.updated_at_to;
+				query.updated_at_to = toUtcDateTime(filters.updated_at_to);
 			}
 		}
 
@@ -693,22 +695,22 @@ if (resource === 'transactions') {
 				query['status[]'] = filters.status as string[];
 			}
 			if (filters.updated_at_from) {
-				query.updated_at_from = filters.updated_at_from;
+				query.updated_at_from = toUtcDateTime(filters.updated_at_from);
 			}
 			if (filters.updated_at_to) {
-				query.updated_at_to = filters.updated_at_to;
+				query.updated_at_to = toUtcDateTime(filters.updated_at_to);
 			}
 			if (filters.emitted_at_from) {
-				query.emitted_at_from = filters.emitted_at_from;
+				query.emitted_at_from = toUtcDateTime(filters.emitted_at_from);
 			}
 			if (filters.emitted_at_to) {
-				query.emitted_at_to = filters.emitted_at_to;
+				query.emitted_at_to = toUtcDateTime(filters.emitted_at_to);
 			}
 			if (filters.settled_at_from) {
-				query.settled_at_from = filters.settled_at_from;
+				query.settled_at_from = toUtcDateTime(filters.settled_at_from);
 			}
 			if (filters.settled_at_to) {
-				query.settled_at_to = filters.settled_at_to;
+				query.settled_at_to = toUtcDateTime(filters.settled_at_to);
 			}
 			if (filters.side) {
 				query.side = filters.side;
@@ -764,8 +766,7 @@ if (resource === 'internalTransactions') {
 	// CREATE INTERNAL TRANSFER
 	if (operation === 'createInternalTransfer') {
 		const endpoint = 'internal_transfers';
-		const idempotencyKey = uuid();
-		headers = { 'X-Qonto-Idempotency-Key': idempotencyKey };
+		headers = { 'X-Qonto-Idempotency-Key': idempotencyKeys.get(i) };
 
 		const internalTransfer = {
 			debit_iban:  this.getNodeParameter('debit_iban', i)  as string,
@@ -814,10 +815,10 @@ if (resource === 'requests') {
 			}
 
 			if (filters.created_at_from) {
-				query.created_at_from = filters.created_at_from;
+				query.created_at_from = toUtcDateTime(filters.created_at_from);
 			}
 			if (filters.processed_at_from) {
-				query.processed_at_from = filters.processed_at_from;
+				query.processed_at_from = toUtcDateTime(filters.processed_at_from);
 			}
 		}
 
