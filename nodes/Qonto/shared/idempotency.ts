@@ -12,6 +12,7 @@ export class IdempotencyKeys {
 	constructor(
 		private readonly context: IExecuteFunctions,
 		private readonly itemCount: number,
+		private readonly parameterName = 'idempotency_key',
 	) {}
 
 	/** The key entered by the user, or a random one if the field is empty. */
@@ -49,6 +50,6 @@ export class IdempotencyKeys {
 	}
 
 	private read(itemIndex: number): string {
-		return String(this.context.getNodeParameter('idempotency_key', itemIndex, '') ?? '').trim();
+		return String(this.context.getNodeParameter(this.parameterName, itemIndex, '') ?? '').trim();
 	}
 }

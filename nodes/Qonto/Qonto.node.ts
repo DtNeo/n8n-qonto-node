@@ -1,6 +1,7 @@
 import { INodeTypeBaseDescription, IVersionedNodeType, VersionedNodeType } from 'n8n-workflow';
 
 import { QontoV2 } from './v2/QontoV2.node';
+import { QontoV3 } from './v3/QontoV3.node';
 
 export class Qonto extends VersionedNodeType {
 	constructor() {
@@ -10,8 +11,8 @@ export class Qonto extends VersionedNodeType {
 			icon: 'file:Qonto.svg',
 			group: ['output'],
 			subtitle: '={{$parameter["operation"] + ": " + $parameter["resource"]}}',
-			description: 'Consume Qonto API',
-			defaultVersion: 2,
+			description: 'Work with accounts, transactions, attachments and transfers in Qonto',
+			defaultVersion: 3,
 		};
 
 		const version2 = new QontoV2(baseDescription);
@@ -19,6 +20,7 @@ export class Qonto extends VersionedNodeType {
 		const nodeVersions: IVersionedNodeType['nodeVersions'] = {
 			1: version2,
 			2: version2,
+			3: new QontoV3(baseDescription),
 		};
 
 		super(nodeVersions, baseDescription);
