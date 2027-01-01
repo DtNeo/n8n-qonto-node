@@ -8,6 +8,7 @@ import {
 } from 'n8n-workflow';
 
 import { encodePathSegment, qontoRequest, toCalendarDate } from '../shared';
+import { stopAtDirectDebit } from './agents';
 import { withoutEmpty } from './fields';
 import { withDownload } from './files';
 
@@ -215,12 +216,11 @@ export function getDocumentFields(
 	const discount = (values.discount as IDataObject | undefined)?.values as IDataObject | undefined;
 	if (discount) fields.discount = toDiscount(discount.discountType, discount.discountValue);
 
-	return {
-		...withoutEmpty(fields),
-		...(values.otherFields
-			? parseJson.call(this, values.otherFields, 'Other Fields (JSON)', itemIndex)
-			: {}),
-	};
+	const otherFields: IDataObject = values.otherFields
+		? parseJson.call(this, values.otherFields, 'Other Fields (JSON)', itemIndex)
+		: {};
+	stopAtDirectDebit.call(this, itemIndex, otherFields);
+	return { ...withoutEmpty(fields), ...otherFields };
 }
 
 /** Add the PDF of a document to the output, if requested. */

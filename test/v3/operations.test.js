@@ -1008,6 +1008,70 @@ const OPERATIONS = {
 		response: { requirements: [] },
 		output: { requirements: [] },
 	},
+	'directDebit/getAll': {
+		parameters: { filters: { statuses: ['scheduled'] } },
+		request: 'GET sepa/direct_debit_subscriptions',
+		query: { ...page, status: ['scheduled'] },
+		response: list('direct_debit_subscriptions'),
+	},
+	'directDebit/get': {
+		request: 'GET sepa/direct_debit_subscriptions/test-directDebitId',
+		response: { direct_debit_subscription: { id: '1' } },
+	},
+	'directDebit/create': {
+		parameters: { amount: '49.90', firstDate: '2027-02-01', frequency: 'custom', count: 12 },
+		request: 'POST sepa/direct_debit_subscriptions',
+		body: {
+			direct_debit_subscription: {
+				client_id: 'test-clientId',
+				direct_debit_mandate_id: 'test-mandateId',
+				bank_account_id: 'test-bankAccountId',
+				initial_collection_date: '2027-02-01',
+				amount: { value: '49.90', currency: 'EUR' },
+				reference: 'test-reference',
+				notify_client: true,
+				schedule_type: 'custom',
+				schedule_custom_interval: 2,
+				schedule_custom_unit: 'weeks',
+				schedule_total_collection_count: 12,
+			},
+		},
+		response: { direct_debit_subscription: { id: '1' } },
+	},
+	'directDebit/cancel': {
+		request: 'POST sepa/direct_debit_subscriptions/test-directDebitId/cancel',
+		response: { direct_debit_subscription: { id: '1' } },
+	},
+	'directDebitCollection/getAll': {
+		parameters: { filters: { directDebitId: 'd-1' } },
+		request: 'GET sepa/direct_debit_collections',
+		query: { ...page, direct_debit_subscription_id: 'd-1', sort_by: 'collection_date:desc' },
+		response: list('direct_debit_collections'),
+	},
+	'directDebitCollection/get': {
+		request: 'GET sepa/direct_debit_collections/test-collectionId',
+		response: { direct_debit_collection: { id: '1' } },
+	},
+	'directDebitMandate/getAll': {
+		parameters: { filters: { clientId: 'c-1' } },
+		request: 'GET sepa/direct_debit_mandates',
+		query: { ...page, client_id: 'c-1' },
+		response: list('direct_debit_mandates'),
+	},
+	'directDebitMandate/get': {
+		request: 'GET sepa/direct_debit_mandates/test-mandateId',
+		response: { direct_debit_mandate: { id: '1' } },
+	},
+	'directDebitMandate/create': {
+		request: 'POST sepa/direct_debit_mandates',
+		body: { direct_debit_mandate: { client_id: 'test-clientId', send_mandate_signature_email: false } },
+		response: { direct_debit_mandate: { id: '1' } },
+	},
+	'directDebitMandate/cancel': {
+		request: 'POST sepa/direct_debit_mandates/test-mandateId/cancel',
+		response: {},
+		output: { success: true, id: 'test-mandateId' },
+	},
 };
 
 /** Operations with several requests, which have their own test files. */

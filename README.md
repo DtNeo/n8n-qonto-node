@@ -115,7 +115,8 @@ Scopes for each task:
 | Receive webhooks, together with the scope of each event | `webhook` |
 | Read insurance contracts | `insurance_contract.read` |
 | Create and change insurance contracts | `insurance_contract.write` |
-| Collect recurring invoices by direct debit | `sepa_direct_debit.write` |
+| Read direct debits, their collections and mandates | `sepa_direct_debit.read` |
+| Create and cancel direct debits and mandates, and collect invoices by direct debit | `sepa_direct_debit.write` |
 | Read cash flow categories, scenarios and targets | `cash_flow_category.read` |
 | Create, change and assign cash flow categories, scenarios and targets | `cash_flow_category.write` |
 | Create, rename and close bank accounts | `bank_account.write` |
@@ -178,6 +179,9 @@ The names below match the n8n editor. New nodes use version 3.1, which differs f
 | Client | Get Many, Get, Create, Update, Delete |
 | Client Invoice | Get Many, Get, Create, Update Draft, Finalize, Send by Email, Send as E-Invoice, Mark as Paid, Unmark as Paid, Cancel, Delete, Import, Upload File, Get Uploaded File |
 | Credit Note | Get Many, Get, Create, Download, Send by Email |
+| Direct Debit | Get Many ¹, Get ¹, Create ¹, Cancel ¹ |
+| Direct Debit Collection | Get Many ¹, Get ¹ |
+| Direct Debit Mandate | Get Many ¹, Get ¹, Create ¹, Cancel ¹ |
 | Insurance Contract | Get ¹, Create ¹, Update ¹, Upload Document ¹, Delete Document ¹ |
 | Internal Transfer | Create |
 | International Beneficiary | Get Many ¹, Create ¹, Update ¹, Delete ¹, Get Requirements ¹ |
@@ -230,6 +234,8 @@ The names below match the n8n editor. New nodes use version 3.1, which differs f
 
 - **Payment links:** An owner or admin activates them in the Qonto app under **Business Account > Payment Links**. **Get Activation Status** shows whether this is done. Use the event **Payment Link Changed** of the [webhook trigger](#webhook-trigger) to react to a payment.
 - **Payment reminders:** Qonto sends them by email for all unpaid invoices of a client. They need the Invoice Automation add-on of Qonto. Each client has one set of reminders, so **Create** stops if there already is one.
+
+- **Direct debits:** See [Collecting money by direct debit](#collecting-money-by-direct-debit).
 
 #### Cards
 
@@ -310,6 +316,7 @@ An AI agent in n8n can use the node as a tool, for example to look up transactio
 | --- | --- |
 | SEPA Transfer, Bulk Transfer, Recurring Transfer, Internal Transfer, International Transfer | Create |
 | International Beneficiary | Create, Update |
+| Direct Debit | Create |
 | Request | Approve |
 | Beneficiary | Trust |
 | Bank Account | Create, Close |
@@ -318,6 +325,7 @@ An AI agent in n8n can use the node as a tool, for example to look up transactio
 | Member | Invite |
 
 - **Transfers:** An agent can use **Request > Create Transfer Request**. Somebody then checks and approves the transfer in the Qonto app.
+- **Invoices:** An agent can create and finalize a client invoice, but not one that Qonto collects by direct debit.
 - **Other changes are possible**, for example to clients, suppliers and their IBAN, or invoices. Only connect the operations that the agent needs, and let n8n ask a person before it runs a tool that changes something.
 - **Workflows as tools:** The lock does not apply to a normal **Qonto** node in a workflow that an agent starts.
 - **Shorter answers:** Turn on **Simplify**, so that the model has less to read and fewer personal details leave n8n.
@@ -370,13 +378,23 @@ After that, **Create** is enough for each transfer. It gets a new quote, so the 
 
 If your organization needs a second person to approve transfers of this amount, Qonto refuses the transfer with `payment_policy_approval_required`. Make it in the Qonto app instead.
 
+### Collecting money by direct debit
+
+**Direct Debit > Create** collects money from the account of a client, once or regularly. It needs OAuth2 with the scopes `sepa_direct_debit.read` and `sepa_direct_debit.write`.
+
+- **Before the first direct debit:** Open **Business Account > Incoming Direct Debits** in the Qonto app. Qonto checks there whether you can use direct debits, and you get your SEPA Creditor Identifier.
+- **Mandate:** The client has to sign a mandate first. Use **Direct Debit Mandate > Create**, or let **Direct Debit > Create** make a new one. Qonto sends it by email, or you send the `sign_url` of the output yourself. Qonto collects nothing without the signature.
+- **Result:** **Direct Debit Collection > Get Many** shows whether the bank of the client paid. The [webhook trigger](#webhook-trigger) reports it with the events **Direct Debit Mandate Accepted** and **Direct Debit Collection Changed**. A client can still get the money back for about eight weeks.
+- **No idempotency key:** Qonto does not offer one here. Only the check for an earlier direct debit protects you, so keep it turned on.
+- **Invoices:** Qonto can also collect an invoice. Enter the mandate in **Recurring Invoice > Create**, or add it to a client invoice under **Other Fields (JSON)**.
+
 ### Avoiding double transfers
 
 Two things protect you: the node looks for an earlier transfer, and Qonto recognizes repeated requests.
 
 #### Looking for an earlier transfer
 
-Before **SEPA Transfer**, **Bulk Transfer**, **Recurring Transfer**, **Internal Transfer** and **International Transfer > Create** send money, the node looks for a transfer with the same payee, amount and reference. **If the Transfer Already Exists** decides what happens then:
+Before **SEPA Transfer**, **Bulk Transfer**, **Recurring Transfer**, **Internal Transfer** and **International Transfer > Create** send money, and before **Direct Debit > Create** collects it, the node looks for a transfer with the same payee, amount and reference. **If the Transfer Already Exists** decides what happens then:
 
 | Option | Effect |
 | --- | --- |
@@ -392,6 +410,7 @@ Before **SEPA Transfer**, **Bulk Transfer**, **Recurring Transfer**, **Internal 
 - **Equal items in one run** are sent once.
 - **Bulk transfers** leave out the transfers that exist, and list them under `duplicates`.
 - **International transfers** are compared by the amount you enter, because the exchange rate changes the other one.
+- **Direct debits** are compared with those of the same client and frequency. One whose collection failed does not count, so you can repeat it.
 - **Recurring transfers** are compared with those that are still running and have the same frequency, regardless of their age.
 
 The check has limits:
@@ -402,7 +421,7 @@ The check has limits:
 
 #### Idempotency key
 
-Every transfer operation has an **Idempotency Key** field. If Qonto receives the same key again, it returns the first response instead of making a second transfer.
+Every transfer operation, but not **Direct Debit > Create**, has an **Idempotency Key** field. If Qonto receives the same key again, it returns the first response instead of making a second transfer.
 
 - **Use a stable, unique key for each transfer**, for example an invoice ID from your data: `{{ $json.invoiceId }}`. A retry then reuses the same key.
 - **An empty field only protects against the n8n setting Retry On Fail.** In version 3, n8n then repeats the same key. In version 2, every attempt has a new random key. Neither protects you if you run the workflow again.
@@ -411,7 +430,7 @@ Every transfer operation has an **Idempotency Key** field. If Qonto receives the
 
 ## Known limitations
 
-- **Not available:** Terminals and direct debits. Use the n8n **HTTP Request** node with the Qonto credential for these.
+- **Not available:** Terminals. Use the n8n **HTTP Request** node with the Qonto credential for these.
 - **Sandbox:** The Qonto sandbox requires a staging token from the Developer Portal, which you enter in the credential. The node sends it with every request. Connecting an OAuth2 credential to the sandbox probably still fails, because n8n cannot add this token when it requests the access token. This was not tested.
 
 ## Contributing

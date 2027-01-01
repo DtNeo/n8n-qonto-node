@@ -376,3 +376,63 @@ export async function findInternationalTransfer(
 	const account = getAccount(payment.beneficiaryId);
 	return candidates.find(({ beneficiary_id: id }) => getAccount(id) === account);
 }
+
+/** Results of a collection after which the client has paid nothing. */
+const FAILED_COLLECTION = ['canceled', 'declined', 'refunded', 'rejected', 'returned'];
+
+interface DirectDebit {
+	clientId: string;
+	mandateId?: string;
+	frequency: string;
+}
+
+/** Find a direct debit of the same client. One that failed does not count, so that it can be repeated. */
+export async function findDirectDebit(
+	this: IExecuteFunctions,
+	itemIndex: number,
+	payment: Payment,
+	{ clientId, mandateId, frequency }: DirectDebit,
+): Promise<IDataObject | undefined> {
+	const firstDay = getFirstDay.call(this, itemIndex);
+	// A direct debit only contains its mandate, and a client can have more than one
+	const mandates = await qontoRequestAll.call(this, {
+		endpoint: 'sepa/direct_debit_mandates',
+		key: 'direct_debit_mandates',
+		query: { client_id: clientId },
+		itemIndex,
+	});
+	const mandateIds = [mandateId, ...mandates.map(({ id }) => id)];
+	const directDebits = await qontoRequestAll.call(this, {
+		endpoint: 'sepa/direct_debit_subscriptions',
+		key: 'direct_debit_subscriptions',
+		itemIndex,
+	});
+
+	for (const directDebit of directDebits) {
+		const { amount, created_at: createdAt, initial_collection_date: date, status } = directDebit;
+		const isRecent = [createdAt, date].some((value) => String(value ?? '').slice(0, 10) >= firstDay);
+		if (
+			isFailed(directDebit) ||
+			(status === 'completed' && !isRecent) ||
+			directDebit.schedule_type !== frequency ||
+			!mandateIds.includes(directDebit.direct_debit_mandate_id as string) ||
+			toCents((amount as IDataObject).value) !== toCents(payment.amount) ||
+			normalize(directDebit.reference) !== normalize(payment.reference)
+		) {
+			continue;
+		}
+		if (frequency !== 'one_off') return directDebit;
+
+		const collections = await qontoRequestAll.call(this, {
+			endpoint: 'sepa/direct_debit_collections',
+			key: 'direct_debit_collections',
+			query: { direct_debit_subscription_id: directDebit.id },
+			itemIndex,
+		});
+		const hasFailed =
+			collections.length > 0 &&
+			collections.every((collection) => FAILED_COLLECTION.includes(collection.status as string));
+		if (!hasFailed) return directDebit;
+	}
+	return undefined;
+}

@@ -143,6 +143,14 @@ test('the mock shows each kind of transfer to the check for earlier ones', async
 	const transfers = {
 		transfer: { bankAccountId, ...payee, amount: '1', reference: 'A' },
 		recurringTransfer: { bankAccountId, ...payee, amount: '2', reference: 'B', firstDate: '2099-01-01', ends: 'never' },
+		directDebit: {
+			clientId: '00000008-0000-4000-8000-000000000001',
+			mandateId: '00000022-0000-4000-8000-000000000001',
+			bankAccountId,
+			amount: '5',
+			firstDate: '2099-01-01',
+			reference: 'L',
+		},
 		internationalTransfer: {
 			bankAccountId,
 			internationalBeneficiaryId: '00000021-0000-4000-8000-000000000001',
@@ -166,6 +174,17 @@ test('the mock shows each kind of transfer to the check for earlier ones', async
 	const bulk = await create('bulkTransfer', list('A', 'D'));
 	assert.deepEqual([bulk.total_count, bulk.duplicates.length], [1, 1]);
 	assert.equal((await create('bulkTransfer', list('A', 'D'))).duplicate, true);
+});
+
+test('the mock cancels a direct debit', async () => {
+	const mandate = { clientId: '00000008-0000-4000-8000-000000000001', sendMandate: false, mandate: 'new' };
+	const [{ id }] = await run('directDebit', 'create', {
+		...mandate,
+		duplicateCheck: 'off',
+		amount: '6',
+		firstDate: '2099-01-01',
+	});
+	assert.equal((await run('directDebit', 'cancel', { directDebitId: id }))[0].status, 'canceled');
 });
 
 test('the mock approves a request once', async () => {

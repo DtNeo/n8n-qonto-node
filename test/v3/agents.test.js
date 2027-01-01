@@ -16,6 +16,7 @@ const LOCKED = [
 	'card/updateLimits',
 	'card/updateOptions',
 	'card/updateRestrictions',
+	'directDebit/create',
 	'internalTransfer/create',
 	'internationalBeneficiary/create',
 	'internationalBeneficiary/update',
@@ -116,4 +117,40 @@ test('an agent can use the other operations', async () => {
 test('only version 3.1 is a tool', () => {
 	assert.equal(nodes[3.1].description.usableAsTool, true);
 	assert.equal(nodes[3].description.usableAsTool, undefined);
+});
+
+test('an agent cannot let Qonto collect an invoice by direct debit', async () => {
+	const otherFields = '{"payment_methods": {"iban": "DE89370400440532013000", "direct\\u005fdebit": {"mandate_id": "m-1"}}}';
+	const invoice = {
+		resource: 'clientInvoice',
+		clientInvoiceId: 'i-1',
+		issueDate: '2027-01-01',
+		dueDate: '2027-01-31',
+		itemsSource: 'json',
+		itemsJson: '[{}]',
+		additionalFields: { otherFields },
+		updateFields: { otherFields },
+	};
+	const draft = { id: 'i-1', payment_methods: [{ type: 'direct_debit', mandate_id: 'm-1' }] };
+	for (const operation of ['create', 'update', 'finalize']) {
+		const run = async (agent) => {
+			const { requests, output } = await runNode(
+				{ ...invoice, operation },
+				{ version: 3.1, ...agent, continueOnFail: true, respond: () => ({ client_invoice: draft }) },
+			);
+			return [requests.filter(({ method }) => method !== 'GET').length, output[0].json.error];
+		};
+		for (const agent of AGENTS) {
+			assert.deepEqual(await run(agent), [0, 'AI agents cannot collect an invoice by direct debit'], operation);
+		}
+		assert.deepEqual(await run({}), [1, undefined], operation);
+	}
+});
+
+test('an agent can finalize an invoice without a mandate', async () => {
+	const { requests } = await runNode(
+		{ resource: 'clientInvoice', operation: 'finalize', clientInvoiceId: 'i-1' },
+		{ version: 3.1, ...AGENTS[0], respond: () => ({ client_invoice: { payment_methods: [{ type: 'transfer' }] } }) },
+	);
+	assert.deepEqual(requests.map(({ path }) => path), ['client_invoices/i-1', 'client_invoices/i-1/finalize']);
 });
