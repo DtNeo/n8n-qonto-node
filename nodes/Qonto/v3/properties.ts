@@ -1,7 +1,8 @@
 /* eslint-disable n8n-nodes-base/node-param-default-missing -- the rule cannot resolve computed defaults */
 import { INodeProperties } from 'n8n-workflow';
 
-import { Resource } from './types';
+import { canSimplify, simplifyField } from './simplify';
+import { Operation, Resource } from './types';
 
 const getResourceField = (resources: Resource[]): INodeProperties => ({
 	displayName: 'Resource',
@@ -26,6 +27,9 @@ const getOperationField = ({ value: resource, operations }: Resource): INodeProp
 	})),
 	default: operations[0].value,
 });
+
+const getFields = (resource: Resource, { value, fields }: Operation): INodeProperties[] =>
+	canSimplify(resource.value, value) ? [...fields, simplifyField] : fields;
 
 /** Show one field to people and another one to those who set up the node as a tool for an AI agent. */
 const splitForTools = (field: INodeProperties, toolField?: INodeProperties): INodeProperties[] => [
@@ -58,7 +62,7 @@ export function buildProperties(resources: Resource[], toolResources?: Resource[
 					? [operationField]
 					: splitForTools(operationField, toolResource && getOperationField(toolResource))),
 				...resource.operations.flatMap((operation) =>
-					operation.fields.map((field) => ({
+					getFields(resource, operation).map((field) => ({
 						...field,
 						displayOptions: {
 							...field.displayOptions,

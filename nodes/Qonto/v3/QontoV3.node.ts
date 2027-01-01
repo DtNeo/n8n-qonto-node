@@ -16,6 +16,7 @@ import * as listSearch from './listSearch';
 import * as loadOptions from './loadOptions';
 import { buildProperties } from './properties';
 import { resources } from './resources';
+import { canSimplify, simplify } from './simplify';
 import { ExecutionState } from './types';
 import { toVersion3 } from './version3';
 
@@ -102,8 +103,13 @@ export class QontoV3 implements INodeType {
 			const pairedItem = { item: itemIndex };
 			try {
 				const result = await operation.execute.call(this, itemIndex, state);
+				const isShort =
+					canSimplify(resourceName, operationName) &&
+					(this.getNodeParameter('simplify', itemIndex, false) as boolean);
 				for (const entry of Array.isArray(result) ? result : [result]) {
-					output.push(isItem(entry) ? { ...entry, pairedItem } : { json: entry as IDataObject, pairedItem });
+					const item = isItem(entry) ? entry : { json: entry as IDataObject };
+					const json = isShort ? simplify(resourceName, item.json) : item.json;
+					output.push({ ...item, json, pairedItem });
 				}
 			} catch (error) {
 				if (!this.continueOnFail()) throw error;
