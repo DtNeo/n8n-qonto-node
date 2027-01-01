@@ -1,9 +1,12 @@
+import { randomUUID } from 'crypto';
+
 import {
 	IExecuteFunctions,
 	IExecuteSingleFunctions,
 	ILoadOptionsFunctions,
 	IDataObject,
 	NodeApiError,
+	NodeOperationError,
 	IHttpRequestMethods,
 	IHttpRequestOptions,
 } from 'n8n-workflow';
@@ -22,6 +25,69 @@ export function encodePathSegment(value: string): string {
 		throw new Error('A valid ID is required to call the Qonto API');
 	}
 	return encodeURIComponent(segment);
+}
+
+/**
+ * Convert a date-time with an offset to UTC. Qonto rejected
+ * "2027-01-01T00:00:00+01:00" as out of range while it was still 2026 in UTC.
+ * Values without an offset are passed on unchanged.
+ */
+export function toUtcDateTime(value: unknown): string {
+	const text = value instanceof Date ? value.toISOString() : String(value);
+	return /T.*[+-]\d{2}:?\d{2}$/.test(text) && !isNaN(Date.parse(text))
+		? new Date(text).toISOString()
+		: text;
+}
+
+/**
+ * Idempotency keys of the transfers in one execution. Qonto answers a repeated key with the
+ * first response without making another transfer, so two items must never share a key.
+ */
+export class IdempotencyKeys {
+	private usage?: Map<string, number>;
+
+	constructor(
+		private readonly context: IExecuteFunctions,
+		private readonly itemCount: number,
+	) {}
+
+	/** The key entered by the user, or a random one if the field is empty. */
+	get(itemIndex: number): string {
+		const key = this.read(itemIndex);
+		if (!key) return randomUUID();
+
+		if ((this.countUsage().get(key) ?? 0) > 1) {
+			throw new NodeOperationError(
+				this.context.getNode(),
+				`The idempotency key "${key}" is used by more than one item`,
+				{
+					itemIndex,
+					description:
+						'Qonto would only make the first of these transfers. Use a unique key for each item. No transfer was made for this item.',
+				},
+			);
+		}
+		return key;
+	}
+
+	private countUsage(): Map<string, number> {
+		if (!this.usage) {
+			this.usage = new Map();
+			for (let i = 0; i < this.itemCount; i++) {
+				try {
+					const key = this.read(i);
+					this.usage.set(key, (this.usage.get(key) ?? 0) + 1);
+				} catch {
+					// An item with an invalid key fails on its own when it is processed
+				}
+			}
+		}
+		return this.usage;
+	}
+
+	private read(itemIndex: number): string {
+		return String(this.context.getNodeParameter('idempotency_key', itemIndex, '') ?? '').trim();
+	}
 }
 
 /**
@@ -110,15 +176,27 @@ export async function handleListing(
 	const returnAll = this.getNodeParameter('returnAll', i) as boolean;
 	const limit = this.getNodeParameter('limit', i, 0) as number;
 
-	query.current_page = 1;
+	let page = 1;
 
 	try {
 		do {
-			responseData = await qontoApiRequest.call(this, headers, method, endpoint, body, query);
+			// "page" is the documented parameter, "current_page" is what earlier versions sent
+			responseData = await qontoApiRequest.call(this, headers, method, endpoint, body, {
+				...query,
+				page,
+				current_page: page,
+			});
 
 			if (!responseData[endpoint]) {
 				throw new NodeApiError(this.getNode(), {
 					message: 'Unexpected API response format',
+				});
+			}
+
+			// Without this check, an ignored page parameter would repeat page 1 forever
+			if (page > 1 && Number(responseData.meta?.current_page) !== page) {
+				throw new NodeApiError(this.getNode(), {
+					message: `Qonto did not return page ${page} of the list`,
 				});
 			}
 
@@ -128,8 +206,8 @@ export async function handleListing(
 				return returnData.slice(0, limit);
 			}
 
-			query.current_page++;
-		} while (responseData.meta.current_page < responseData.meta.total_pages);
+			page++;
+		} while (page <= Number(responseData.meta?.total_pages ?? 0));
 
 		return returnData;
 	} catch (error) {
