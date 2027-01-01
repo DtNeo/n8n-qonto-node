@@ -67,7 +67,7 @@
         "additionalFields": {}
       },
       "type": "n8n-nodes-qonto.qonto",
-      "typeVersion": 3,
+      "typeVersion": 3.1,
       "position": [
         240,
         0

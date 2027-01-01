@@ -1,8 +1,8 @@
 import { encodePathSegment, qontoRequest } from '../../../shared';
-import { idField } from '../../fields';
+import { readId, supplierField } from '../../searchFields';
 import { Operation } from '../../types';
 
-export const supplierIdField = idField('Supplier ID', 'supplierId', 'The UUID of the supplier');
+export const supplierIdField = supplierField();
 
 export const get: Operation = {
 	name: 'Get',
@@ -11,7 +11,7 @@ export const get: Operation = {
 	description: 'Get a supplier by its ID',
 	fields: [supplierIdField],
 	async execute(itemIndex) {
-		const id = this.getNodeParameter('supplierId', itemIndex) as string;
+		const id = readId(this, 'supplierId', itemIndex);
 		const response = await qontoRequest.call(this, {
 			endpoint: `suppliers/${encodePathSegment(id)}`,
 			itemIndex,

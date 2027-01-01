@@ -7,6 +7,7 @@ import { Operation } from '../../types';
 export const create: Operation = {
 	name: 'Create',
 	value: 'create',
+	isLockedForAgents: true,
 	action: 'Create a bank account',
 	description: 'Open another account with its own IBAN. Depending on your Qonto plan, this may cost money.',
 	needsOAuth2: true,
@@ -50,6 +51,7 @@ export const update: Operation = {
 export const close: Operation = {
 	name: 'Close',
 	value: 'close',
+	isLockedForAgents: true,
 	action: 'Close a bank account',
 	description:
 		'Close an account permanently. Its balance must be zero, and you have to confirm this in the Qonto app.',

@@ -5,6 +5,7 @@ import { currencyField, getDocumentFields, itemsFields, otherFieldsField } from 
 import { withoutEmpty } from '../../fields';
 import { readText } from '../../operations';
 import { toIban, toList } from '../../payments';
+import { readId } from '../../searchFields';
 import { Operation } from '../../types';
 import { clientIdField } from '../client/fields';
 import {
@@ -74,7 +75,7 @@ function readBody(this: IExecuteFunctions, itemIndex: number): IDataObject {
 	const status = readText(this, 'invoiceStatus', itemIndex);
 	const more = this.getNodeParameter('additionalFields', itemIndex) as IDataObject;
 	return {
-		client_id: readText(this, 'clientId', itemIndex),
+		client_id: readId(this, 'clientId', itemIndex),
 		start_date: toCalendarDate(this.getNodeParameter('startDate', itemIndex), this.getTimezone()),
 		frequency: {
 			value: this.getNodeParameter('interval', itemIndex) as number,
@@ -105,6 +106,7 @@ function readBody(this: IExecuteFunctions, itemIndex: number): IDataObject {
 export const create: Operation = {
 	name: 'Create',
 	value: 'create',
+	isLockedForAgents: true,
 	action: 'Create a recurring invoice',
 	description:
 		'Let Qonto create the same invoice regularly. It continues until you cancel it or set an end date with "Update".',

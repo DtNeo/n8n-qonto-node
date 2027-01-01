@@ -3,7 +3,7 @@ import { IDataObject, NodeOperationError } from 'n8n-workflow';
 import { encodePathSegment, qontoRequest } from '../../../shared';
 import { toRate } from '../../documents';
 import { withoutEmpty } from '../../fields';
-import { readText } from '../../operations';
+import { readId } from '../../searchFields';
 import { Operation } from '../../types';
 import { clientInvoiceIdField } from '../clientInvoice/fields';
 import { methodsField } from './fields';
@@ -17,7 +17,7 @@ export const createForInvoice: Operation = {
 	needsOAuth2: true,
 	fields: [clientInvoiceIdField, methodsField(true)],
 	async execute(itemIndex) {
-		const id = readText(this, 'clientInvoiceId', itemIndex);
+		const id = readId(this, 'clientInvoiceId', itemIndex);
 		const { client_invoice: invoice } = await qontoRequest.call(this, {
 			endpoint: `client_invoices/${encodePathSegment(id)}`,
 			itemIndex,

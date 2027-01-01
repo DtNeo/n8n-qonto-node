@@ -1,6 +1,7 @@
 import { IDataObject } from 'n8n-workflow';
 
 import { qontoRequest, toCalendarDate } from '../../../shared';
+import { duplicateFields, findSepaTransfer, listSepaTransfers, sendOnce } from '../../duplicates';
 import { bankAccountField, idempotencyKeyField, withoutEmpty } from '../../fields';
 import {
 	amountField,
@@ -17,6 +18,7 @@ import { Operation } from '../../types';
 export const create: Operation = {
 	name: 'Create',
 	value: 'create',
+	isLockedForAgents: true,
 	action: 'Create a SEPA transfer',
 	description: 'Send money to a beneficiary. The node checks first whether the name belongs to the IBAN.',
 	needsOAuth2: true,
@@ -32,6 +34,7 @@ export const create: Operation = {
 			default: '',
 			description: 'The text shown on the transfer, at most 140 characters',
 		},
+		...duplicateFields,
 		nameCheckField,
 		approvalField,
 		idempotencyKeyField('transfer'),
@@ -61,7 +64,7 @@ export const create: Operation = {
 			],
 		},
 	],
-	async execute(itemIndex, { idempotencyKeys }) {
+	async execute(itemIndex, { idempotencyKeys, sentPayments: sent }) {
 		const read = (name: string) => String(this.getNodeParameter(name, itemIndex)).trim();
 
 		// Check all input before the first request
@@ -71,28 +74,41 @@ export const create: Operation = {
 		const scheduledDate = fields.scheduledDate && toCalendarDate(fields.scheduledDate, this.getTimezone());
 
 		const payee = await readPayee.call(this, itemIndex);
-		const check = await checkPayee.call(this, itemIndex, payee);
-		const { transfer } = await qontoRequest.call(this, {
-			method: 'POST',
-			endpoint: 'sepa/transfers',
-			body: {
-				vop_proof_token: check.proofToken,
-				transfer: {
-					...payee.target,
-					bank_account_id: read('bankAccountId'),
-					amount,
-					reference: read('reference'),
-					...withoutEmpty({
-						note: fields.note,
-						scheduled_date: scheduledDate,
-						attachment_ids: toList(fields.attachmentIds),
-					}),
-				},
+		const reference = read('reference');
+		const payment = { iban: payee.iban, beneficiaryId: payee.target.beneficiary_id as string, amount, reference };
+		return await sendOnce(this, itemIndex, {
+			kind: 'sepa',
+			payment,
+			sent,
+			find: async () => {
+				const transfers = await listSepaTransfers.call(this, itemIndex, sent);
+				return await findSepaTransfer.call(this, itemIndex, transfers, payment);
 			},
-			idempotencyKey,
-			approvalMinutes: this.getNodeParameter('approvalMinutes', itemIndex) as number,
-			itemIndex,
+			prepare: async () => await checkPayee.call(this, itemIndex, payee),
+			send: async (check) => {
+				const { transfer } = await qontoRequest.call(this, {
+					method: 'POST',
+					endpoint: 'sepa/transfers',
+					body: {
+						vop_proof_token: check.proofToken,
+						transfer: {
+							...payee.target,
+							bank_account_id: read('bankAccountId'),
+							amount,
+							reference,
+							...withoutEmpty({
+								note: fields.note,
+								scheduled_date: scheduledDate,
+								attachment_ids: toList(fields.attachmentIds),
+							}),
+						},
+					},
+					idempotencyKey,
+					approvalMinutes: this.getNodeParameter('approvalMinutes', itemIndex) as number,
+					itemIndex,
+				});
+				return { ...transfer, payee_check: check.result };
+			},
 		});
-		return { ...transfer, payee_check: check.result };
 	},
 };

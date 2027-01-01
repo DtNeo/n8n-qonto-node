@@ -1,12 +1,8 @@
 import { INodeProperties } from 'n8n-workflow';
 
-import { idField } from '../../fields';
+import { beneficiaryField } from '../../searchFields';
 
-export const beneficiaryIdField = idField(
-	'Beneficiary ID',
-	'beneficiaryId',
-	'The UUID of the beneficiary',
-);
+export const beneficiaryIdField = beneficiaryField();
 
 export const beneficiaryIdsField: INodeProperties = {
 	displayName: 'Beneficiary IDs',

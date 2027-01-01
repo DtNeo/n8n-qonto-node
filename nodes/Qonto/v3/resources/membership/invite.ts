@@ -6,6 +6,7 @@ import { Operation } from '../../types';
 export const invite: Operation = {
 	name: 'Invite',
 	value: 'invite',
+	isLockedForAgents: true,
 	action: 'Invite a member',
 	description: 'Invite somebody to the organization by email',
 	needsOAuth2: true,

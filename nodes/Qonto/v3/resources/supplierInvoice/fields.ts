@@ -1,7 +1,3 @@
-import { idField } from '../../fields';
+import { supplierInvoiceField } from '../../searchFields';
 
-export const supplierInvoiceIdField = idField(
-	'Supplier Invoice ID',
-	'supplierInvoiceId',
-	'The UUID of the supplier invoice',
-);
+export const supplierInvoiceIdField = supplierInvoiceField();

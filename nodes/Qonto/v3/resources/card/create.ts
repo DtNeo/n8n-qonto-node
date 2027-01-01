@@ -173,6 +173,7 @@ async function readCard(this: IExecuteFunctions, itemIndex: number): Promise<IDa
 export const create: Operation = {
 	name: 'Create',
 	value: 'create',
+	isLockedForAgents: true,
 	action: 'Create a card',
 	description: 'Order a virtual or a physical card for a member',
 	needsOAuth2: true,
@@ -200,6 +201,7 @@ export const create: Operation = {
 export const createMany: Operation = {
 	name: 'Create Many',
 	value: 'createMany',
+	isLockedForAgents: true,
 	action: 'Create cards for many members',
 	description:
 		'Order the same card for up to 50 members with one approval. Running this again orders the cards again.',

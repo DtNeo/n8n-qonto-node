@@ -930,6 +930,148 @@ const OPERATIONS = {
 		request: 'POST recurring_invoices/test-recurringInvoiceId/cancel',
 		response: { recurring_invoice: { id: '1' } },
 	},
+	'internationalTransfer/getAll': {
+		parameters: { filters: { bankAccountId: 'a-1', statuses: ['settled'], updatedAfter: '2027-01-01T00:00:00Z' } },
+		request: 'GET international/transfers',
+		query: { ...page, bank_account_id: 'a-1', status: ['settled'], updated_at_from: '2027-01-01T00:00:00.000Z' },
+		response: list('transfers'),
+	},
+	'internationalTransfer/get': {
+		request: 'GET international/transfers/test-internationalTransferId',
+		response: { transfer: { id: '1' } },
+	},
+	'internationalTransfer/createQuote': {
+		parameters: { currency: 'usd', amount: '110.00' },
+		request: 'POST international/quotes',
+		body: { source_currency: 'EUR', target_currency: 'USD', target_amount: '110.00' },
+		response: { quote: { id: '1' } },
+	},
+	'internationalTransfer/getRequirements': {
+		parameters: { details: '{"reference": "A"}' },
+		request: 'POST international/transfers/requirements',
+		body: { quote_id: 'test-quoteId', target_account_id: 'test-targetAccountId', details: { reference: 'A' } },
+		response: { requirements: [] },
+		output: { requirements: [] },
+	},
+	'internationalTransfer/getCurrencies': {
+		request: 'GET international/currencies',
+		query: { source: 'EUR' },
+		response: { currencies: [{ id: '1' }] },
+	},
+	'internationalTransfer/checkEligibility': {
+		request: 'GET international/eligibility',
+		response: { status: 'STATUS_ELIGIBLE' },
+		output: { status: 'STATUS_ELIGIBLE' },
+	},
+	'internationalBeneficiary/getAll': {
+		parameters: { currency: 'USD' },
+		request: 'GET international/beneficiaries',
+		query: { ...page, currency: 'USD' },
+		response: list('beneficiaries'),
+	},
+	'internationalBeneficiary/create': {
+		parameters: { currency: 'USD', accountType: 'aba', details: '{"accountNumber": "1"}' },
+		request: 'POST international/beneficiaries',
+		body: {
+			quote_id: 'test-quoteId',
+			payload: {
+				currency: 'USD',
+				type: 'aba',
+				details: { accountNumber: '1' },
+				legal_type: 'LEGAL_TYPE_COMPANY',
+				owned_by_customer: false,
+			},
+		},
+		response: { beneficiary: { id: '1' }, quote: { id: 'q' }, target_account_id: 123456 },
+		output: { id: '1', target_account_id: '123456', quote: { id: 'q' } },
+	},
+	'internationalBeneficiary/update': {
+		parameters: { currency: 'USD', details: '' },
+		request: 'PUT international/beneficiaries/test-internationalBeneficiaryId',
+		body: { quote_id: 'test-quoteId', payload: { currency: 'USD', type: 'swift_code', details: {} } },
+		response: { beneficiary: { id: '1' }, target_account_id: 123456 },
+		output: { id: '1', target_account_id: '123456' },
+	},
+	'internationalBeneficiary/delete': {
+		request: 'DELETE international/beneficiaries/test-internationalBeneficiaryId',
+		response: '',
+		output: { deleted: true, id: 'test-internationalBeneficiaryId' },
+	},
+	'internationalBeneficiary/getRequirements': {
+		parameters: { currency: 'USD', additionalFields: { accountType: 'aba', internationalBeneficiaryId: 'b-1' } },
+		request: 'POST international/beneficiaries/requirements',
+		body: {
+			quote_id: 'test-quoteId',
+			beneficiary_id: 'b-1',
+			payload: { currency: 'USD', legal_type: 'LEGAL_TYPE_COMPANY', details: {}, type: 'aba' },
+		},
+		response: { requirements: [] },
+		output: { requirements: [] },
+	},
+	'directDebit/getAll': {
+		parameters: { filters: { statuses: ['scheduled'] } },
+		request: 'GET sepa/direct_debit_subscriptions',
+		query: { ...page, status: ['scheduled'] },
+		response: list('direct_debit_subscriptions'),
+	},
+	'directDebit/get': {
+		request: 'GET sepa/direct_debit_subscriptions/test-directDebitId',
+		response: { direct_debit_subscription: { id: '1' } },
+	},
+	'directDebit/create': {
+		parameters: { amount: '49.90', firstDate: '2027-02-01', frequency: 'custom', count: 12 },
+		request: 'POST sepa/direct_debit_subscriptions',
+		body: {
+			direct_debit_subscription: {
+				client_id: 'test-clientId',
+				direct_debit_mandate_id: 'test-mandateId',
+				bank_account_id: 'test-bankAccountId',
+				initial_collection_date: '2027-02-01',
+				amount: { value: '49.90', currency: 'EUR' },
+				reference: 'test-reference',
+				notify_client: true,
+				schedule_type: 'custom',
+				schedule_custom_interval: 2,
+				schedule_custom_unit: 'weeks',
+				schedule_total_collection_count: 12,
+			},
+		},
+		response: { direct_debit_subscription: { id: '1' } },
+	},
+	'directDebit/cancel': {
+		request: 'POST sepa/direct_debit_subscriptions/test-directDebitId/cancel',
+		response: { direct_debit_subscription: { id: '1' } },
+	},
+	'directDebitCollection/getAll': {
+		parameters: { filters: { directDebitId: 'd-1' } },
+		request: 'GET sepa/direct_debit_collections',
+		query: { ...page, direct_debit_subscription_id: 'd-1', sort_by: 'collection_date:desc' },
+		response: list('direct_debit_collections'),
+	},
+	'directDebitCollection/get': {
+		request: 'GET sepa/direct_debit_collections/test-collectionId',
+		response: { direct_debit_collection: { id: '1' } },
+	},
+	'directDebitMandate/getAll': {
+		parameters: { filters: { clientId: 'c-1' } },
+		request: 'GET sepa/direct_debit_mandates',
+		query: { ...page, client_id: 'c-1' },
+		response: list('direct_debit_mandates'),
+	},
+	'directDebitMandate/get': {
+		request: 'GET sepa/direct_debit_mandates/test-mandateId',
+		response: { direct_debit_mandate: { id: '1' } },
+	},
+	'directDebitMandate/create': {
+		request: 'POST sepa/direct_debit_mandates',
+		body: { direct_debit_mandate: { client_id: 'test-clientId', send_mandate_signature_email: false } },
+		response: { direct_debit_mandate: { id: '1' } },
+	},
+	'directDebitMandate/cancel': {
+		request: 'POST sepa/direct_debit_mandates/test-mandateId/cancel',
+		response: {},
+		output: { success: true, id: 'test-mandateId' },
+	},
 };
 
 /** Operations with several requests, which have their own test files. */
@@ -939,6 +1081,7 @@ const TESTED_ELSEWHERE = [
 	'card/createMany',
 	'card/updateOptions',
 	'client/update',
+	'internationalTransfer/create',
 	'paymentLink/createForInvoice',
 	'recurringInvoice/update',
 	'recurringTransfer/create',
@@ -954,17 +1097,21 @@ test('every operation in the editor is covered by this file', () => {
 	assert.deepEqual(offered.sort(), [...Object.keys(OPERATIONS), ...TESTED_ELSEWHERE].sort());
 });
 
-for (const [name, expected] of Object.entries(OPERATIONS)) {
-	test(`${name} sends the documented request and returns the data`, async () => {
+const CASES = [3, 3.1].flatMap((version) => Object.entries(OPERATIONS).map((entry) => [version, ...entry]));
+
+for (const [version, name, expected] of CASES) {
+	test(`${name} sends the documented request and returns the data in version ${version}`, async () => {
 		const [resource, operation] = name.split('/');
 		const { requests, output } = await runNode(
 			{
 				authentication: needsOAuth2(resource, operation) ? 'oAuth2' : 'logKey',
 				resource,
 				operation,
+				// This check has its own tests and sends more requests
+				duplicateCheck: 'off',
 				...expected.parameters,
 			},
-			{ respond: () => expected.response },
+			{ version, respond: () => expected.response },
 		);
 
 		assert.equal(requests.length, 1);

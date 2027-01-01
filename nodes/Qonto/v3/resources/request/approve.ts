@@ -7,6 +7,7 @@ import { requestFields } from './fields';
 export const approve: Operation = {
 	name: 'Approve',
 	value: 'approve',
+	isLockedForAgents: true,
 	action: 'Approve a request',
 	description: 'Approve a request. Qonto always asks you to confirm this in the Qonto app.',
 	needsOAuth2: true,

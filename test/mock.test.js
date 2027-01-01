@@ -132,8 +132,61 @@ test('the mock makes a transfer only once for the same idempotency key', async (
 	};
 	const [first] = await run('transfer', 'create', transfer);
 	const [second] = await run('transfer', 'create', transfer);
-	assert.equal(first.amount, '12.50');
+	assert.equal(first.amount_cents, 1250);
 	assert.equal(second.id, first.id);
+});
+
+test('the mock shows each kind of transfer to the check for earlier ones', async () => {
+	const [{ bank_accounts: accounts }] = await run('organization', 'get');
+	const payee = { payee: 'details', payeeName: 'New', payeeIban: 'DE02120300000000202051' };
+	const bankAccountId = accounts[0].id;
+	const transfers = {
+		transfer: { bankAccountId, ...payee, amount: '1', reference: 'Rücklage; Straße * A' },
+		recurringTransfer: { bankAccountId, ...payee, amount: '2', reference: 'Rücklage; Straße * B', firstDate: '2099-01-01', ends: 'never' },
+		directDebit: {
+			clientId: '00000008-0000-4000-8000-000000000001',
+			mandateId: '00000022-0000-4000-8000-000000000001',
+			bankAccountId,
+			amount: '5',
+			firstDate: '2099-01-01',
+			reference: 'Rücklage; Straße * L',
+		},
+		internationalTransfer: {
+			bankAccountId,
+			internationalBeneficiaryId: '00000021-0000-4000-8000-000000000001',
+			targetAccountId: '123456',
+			currency: 'USD',
+			amount: '4',
+			reference: 'Rücklage; Straße * I',
+		},
+		internalTransfer: { debitIban: accounts[0].iban, creditIban: accounts[1].iban, amount: '3', reference: 'Rücklage; Straße * C' },
+	};
+	const create = async (resource, parameters) =>
+		(await runNode({ authentication: 'oAuth2', resource, operation: 'create', ...parameters }, { respond, version: 3.1, executionId: '' }))
+			.output[0].json;
+	for (const [resource, parameters] of Object.entries(transfers)) {
+		assert.equal((await create(resource, parameters)).duplicate, false, resource);
+		assert.equal((await create(resource, parameters)).duplicate, true, resource);
+	}
+
+	const entry = (reference) => ({ name: 'New', iban: 'DE02120300000000202051', amount: '1', reference });
+	const list = (...references) => ({ bankAccountId, transfersSource: 'json', transfersJson: references.map(entry) });
+	const [stored] = await run('transfer', 'getAll', { returnAll: true });
+	assert.equal(stored.reference, 'Rucklage Strasse  A');
+	const bulk = await create('bulkTransfer', list('Rücklage; Straße * A', 'D'));
+	assert.deepEqual([bulk.total_count, bulk.duplicates.length], [1, 1]);
+	assert.equal((await create('bulkTransfer', list('Rücklage; Straße * A', 'D'))).duplicate, true);
+});
+
+test('the mock cancels a direct debit', async () => {
+	const mandate = { clientId: '00000008-0000-4000-8000-000000000001', sendMandate: false, mandate: 'new' };
+	const [{ id }] = await run('directDebit', 'create', {
+		...mandate,
+		duplicateCheck: 'off',
+		amount: '6',
+		firstDate: '2099-01-01',
+	});
+	assert.equal((await run('directDebit', 'cancel', { directDebitId: id }))[0].status, 'canceled');
 });
 
 test('the mock approves a request once', async () => {

@@ -10,8 +10,13 @@ import { cashFlowTarget } from './cashFlowTarget';
 import { client } from './client';
 import { clientInvoice } from './clientInvoice';
 import { creditNote } from './creditNote';
+import { directDebit } from './directDebit';
+import { directDebitCollection } from './directDebitCollection';
+import { directDebitMandate } from './directDebitMandate';
 import { insuranceContract } from './insuranceContract';
 import { internalTransfer } from './internalTransfer';
+import { internationalBeneficiary } from './internationalBeneficiary';
+import { internationalTransfer } from './internationalTransfer';
 import { invoicingSettings } from './invoicingSettings';
 import { label } from './label';
 import { membership } from './membership';
@@ -43,8 +48,13 @@ export const resources: Resource[] = [
 	client,
 	clientInvoice,
 	creditNote,
+	directDebit,
+	directDebitCollection,
+	directDebitMandate,
 	insuranceContract,
 	internalTransfer,
+	internationalBeneficiary,
+	internationalTransfer,
 	invoicingSettings,
 	label,
 	membership,

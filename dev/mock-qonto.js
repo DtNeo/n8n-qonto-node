@@ -21,11 +21,18 @@ const ENTRY_KEYS = {
 	client_invoices: 'client_invoice',
 	clients: 'client',
 	credit_notes: 'credit_note',
+	'international/beneficiaries': 'beneficiary',
+	'international/transfers': 'transfer',
 	internal_transfers: 'internal_transfer',
 	labels: 'label',
 	products: 'product',
 	quotes: 'quote',
 	'sepa/beneficiaries': 'beneficiary',
+	'sepa/bulk_transfers': 'bulk_transfer',
+	'sepa/direct_debit_collections': 'direct_debit_collection',
+	'sepa/direct_debit_mandates': 'direct_debit_mandate',
+	'sepa/direct_debit_subscriptions': 'direct_debit_subscription',
+	'sepa/recurring_transfers': 'recurring_transfer',
 	'sepa/transfers': 'transfer',
 	statements: 'statement',
 	supplier_invoices: 'supplier_invoice',
@@ -35,7 +42,13 @@ const ENTRY_KEYS = {
 };
 
 /** Lists that Qonto only returns as a whole. */
-const READ_ONLY = ['cash_flow_categories', 'cash_flow_scenarios', 'memberships', 'requests'];
+const READ_ONLY = [
+	'cash_flow_categories',
+	'cash_flow_scenarios',
+	'memberships',
+	'requests',
+	'sepa/direct_debit_collections',
+];
 
 /** What an action below an entry changes, for example POST client_invoices/<id>/finalize. */
 const ACTIONS = {
@@ -47,6 +60,9 @@ const ACTIONS = {
 	'client_invoices/unmark_as_paid': { status: 'unpaid' },
 	'credit_notes/send': {},
 	'quotes/send': {},
+	'sepa/direct_debit_mandates/cancel': { status: 'canceled', is_cancelable: false },
+	'sepa/direct_debit_subscriptions/cancel': { status: 'canceled' },
+	'sepa/recurring_transfers/cancel': { status: 'canceled', next_execution_date: null },
 	'sepa/transfers/cancel': { status: 'canceled' },
 	'supplier_invoices/mark_as_paid': { status: 'paid' },
 	'supplier_invoices/reject': { status: 'rejected' },
@@ -66,6 +82,17 @@ const INITIAL_STATUS = {
 	'sepa/transfers': 'pending',
 	supplier_invoices: 'to_review',
 };
+
+/**
+ * Qonto stores "Rücklagen; März" as "Rucklagen Marz". That was seen in practice and is not
+ * documented. What it makes of letters such as "ß" is a guess.
+ */
+const toStoredReference = (reference) =>
+	String(reference ?? '')
+		.replace(/ß/g, 'ss')
+		.normalize('NFD')
+		.replace(/[^A-Za-z0-9 /?:().,'+-]/g, '')
+		.trim();
 
 /** The smallest useful PDF with one line of text. */
 function createPdf(text) {
@@ -191,6 +218,7 @@ function createMock() {
 	function create(collection, body) {
 		const now = new Date().toISOString();
 		const entry = { ...(body[ENTRY_KEYS[collection]] ?? body), id: randomUUID() };
+		if (entry.reference) entry.reference = toStoredReference(entry.reference);
 		const created =
 			collection === 'transactions'
 				? createTransaction(entry)
@@ -199,11 +227,151 @@ function createMock() {
 		return created;
 	}
 
+	/** What Qonto adds to a new transfer. It also keeps an unknown payee as a beneficiary. */
+	function createTransfer(collection, { beneficiary, ...fields }, bankAccountId) {
+		const { id: beneficiaryId = fields.beneficiary_id } = beneficiary
+			? (data['sepa/beneficiaries'].find(({ iban }) => iban === beneficiary.iban) ??
+				create('sepa/beneficiaries', { trusted: false, ...beneficiary }))
+			: {};
+		return create(collection, {
+			bank_account_id: bankAccountId,
+			...fields,
+			beneficiary_id: beneficiaryId,
+			amount_cents: Math.round(Number(fields.amount) * 100),
+			amount_currency: 'EUR',
+			...(collection === 'sepa/transfers' && {
+				scheduled_date: fields.scheduled_date ?? new Date().toISOString().slice(0, 10),
+			}),
+		});
+	}
+
+	function createBulkTransfer({ bank_account_id: bankAccountId, bulk_transfers: transfers }) {
+		const results = transfers.map(({ client_transfer_id: clientId, ...fields }) => ({
+			client_transfer_id: clientId,
+			status: 'completed',
+			transfer_id: createTransfer('sepa/transfers', fields, bankAccountId).id,
+			errors: null,
+		}));
+		const total = results.length;
+		return create('sepa/bulk_transfers', {
+			total_count: total,
+			completed_count: total,
+			failed_count: 0,
+			pending_count: 0,
+			results,
+		});
+	}
+
+	function createInternalTransfer(fields) {
+		const account = data.bank_accounts.find(({ iban }) => iban === fields.debit_iban);
+		create('transactions', {
+			bank_account_id: account?.id,
+			label: 'Internal transfer',
+			side: 'debit',
+			operation_type: 'transfer',
+			amount: fields.amount,
+			reference: fields.reference,
+			transfer: { counterparty_account_number: fields.credit_iban },
+		});
+		return create('internal_transfers', { ...fields, amount_cents: Math.round(Number(fields.amount) * 100) });
+	}
+
+	function createMandate(fields) {
+		const mandate = create('sepa/direct_debit_mandates', {
+			unique_mandate_reference: `UMR-${data['sepa/direct_debit_mandates'].length + 1}`,
+			status: 'pending_signature',
+			is_cancelable: true,
+			...fields,
+		});
+		return update(mandate, { sign_url: `https://pay.qonto.com/mandates/${mandate.id}` });
+	}
+
+	/** A direct debit with a signed mandate gets its first collection at once. */
+	function createDirectDebit({ client_id: clientId, send_mandate_signature_email: _, ...fields }) {
+		const mandate = fields.direct_debit_mandate_id
+			? find('sepa/direct_debit_mandates', fields.direct_debit_mandate_id)
+			: createMandate({ client_id: clientId });
+		const isSigned = mandate.status === 'approved';
+		const directDebit = create('sepa/direct_debit_subscriptions', {
+			...fields,
+			direct_debit_mandate_id: mandate.id,
+			status: isSigned ? 'scheduled' : 'pending_mandate_signature',
+			schedule_next_collection_date: fields.initial_collection_date,
+			...(!isSigned && { sign_url: mandate.sign_url }),
+		});
+		if (isSigned) {
+			create('sepa/direct_debit_collections', {
+				direct_debit_subscription_id: directDebit.id,
+				amount: fields.amount,
+				collection_date: fields.initial_collection_date,
+				reference: fields.reference,
+				status: 'pending',
+				unique_mandate_reference: mandate.unique_mandate_reference,
+			});
+		}
+		return directDebit;
+	}
+
+	/** An invented exchange rate and fee. */
+	function createQuote({ source_currency: from, target_currency: to, source_amount: source, target_amount: target }) {
+		const rate = from === to ? 1 : 1.1;
+		const format = (value, currency) => ({ value: Number(value).toFixed(2), currency });
+		return {
+			id: randomUUID(),
+			status: 'PENDING',
+			created_at: new Date().toISOString(),
+			expired_at: new Date(Date.now() + 30 * 60 * 1000).toISOString(),
+			source_amount: format(source ?? target / rate, from),
+			target_amount: format(target ?? source * rate, to),
+			rate,
+			fees: { total_amount: format(5, from) },
+		};
+	}
+
+	const toRequirements = (type, key, name) => ({
+		requirements: [
+			{
+				type,
+				fields: [
+					{ name, group: [{ key, name, type: 'text', required: true, refresh_requirements_on_change: false }] },
+				],
+			},
+		],
+	});
+
+	function createInternationalBeneficiary({ payload }) {
+		const { details = {}, ...fields } = payload;
+		const beneficiary = create('international/beneficiaries', {
+			name: details.accountHolderName ?? 'New beneficiary',
+			country: details.address?.country ?? 'US',
+			currency: fields.currency,
+			payment_type: fields.type,
+			account_identifier: String(details.accountNumber ?? '123456789'),
+			legal_type: fields.legal_type,
+			owned_by_customer: fields.owned_by_customer,
+		});
+		return { beneficiary, target_account_id: 123456 };
+	}
+
+	function createInternationalTransfer({ details, source_amount: source, ...fields }) {
+		const transfer = create('international/transfers', {
+			...fields,
+			source_amount: source,
+			amount: Number(source.value),
+			amount_currency: source.currency,
+			reference: details.reference,
+			status: 'processing',
+		});
+		// Qonto uses another name for the status in the first answer
+		return { transfer: { ...transfer, status: 'TRANSACTION_STATUS_PROCESSING' } };
+	}
+
 	/** Requests that do not follow the common pattern. */
 	const special = {
 		'GET organization': () => ({ organization: data.organization }),
 		'GET membership': () => ({ membership: data.memberships[0] }),
-		'GET transactions': ({ query: { includes, ...query } }) => {
+		'GET transactions': ({ query: { includes, iban, ...query } }) => {
+			if (iban) query.bank_account_id = [data.bank_accounts.find((account) => account.iban === iban[0])?.id];
 			const found = data.transactions.filter((entry) => matches(entry, query));
 			const page = toPage('transactions', found, query);
 			return { ...page, transactions: page.transactions.map((entry) => addDetails(entry, includes)) };
@@ -239,6 +407,43 @@ function createMock() {
 			],
 			errors: [],
 		}),
+		'POST sepa/direct_debit_mandates': ({ body }) => ({
+			direct_debit_mandate: createMandate(body.direct_debit_mandate),
+		}),
+		'POST sepa/direct_debit_subscriptions': ({ body }) => ({
+			direct_debit_subscription: createDirectDebit(body.direct_debit_subscription),
+		}),
+		'GET international/eligibility': () => ({ status: 'STATUS_ELIGIBLE' }),
+		'GET international/currencies': () => ({
+			currencies: ['US', 'GB', 'CH'].map((country, index) => ({
+				currency_code: ['USD', 'GBP', 'CHF'][index],
+				country_code: country,
+			})),
+		}),
+		'POST international/quotes': ({ body }) => ({ quote: createQuote(body) }),
+		'POST international/beneficiaries/requirements': () => toRequirements('aba', 'accountNumber', 'Account number'),
+		'POST international/transfers/requirements': () => toRequirements('transfer', 'reference', 'Reference'),
+		'POST international/beneficiaries': ({ body }) => createInternationalBeneficiary(body),
+		'PUT international/beneficiaries/:id': ({ id }) => ({
+			beneficiary: find('international/beneficiaries', id),
+			target_account_id: 123456,
+		}),
+		'POST international/transfers': ({ body }) => createInternationalTransfer(body),
+		'POST internal_transfers': ({ body }) => ({
+			internal_transfer: createInternalTransfer(body.internal_transfer),
+		}),
+		'POST sepa/transfers': ({ body }) => ({ transfer: createTransfer('sepa/transfers', body.transfer) }),
+		'POST sepa/recurring_transfers': ({ body: { recurring_transfer: fields } }) => ({
+			recurring_transfer: createTransfer('sepa/recurring_transfers', {
+				next_execution_date: fields.first_execution_date,
+				...fields,
+			}),
+		}),
+		'POST sepa/bulk_transfers': ({ body }) => ({ bulk_transfer: createBulkTransfer(body) }),
+		'POST sepa/bulk_verify_payee': ({ body }) => ({
+			requests: body.requests.map(({ id }) => ({ id, response: { match_result: 'MATCH_RESULT_MATCH' } })),
+			proof_token: { token: randomUUID() },
+		}),
 		'POST sepa/verify_payee': () => ({
 			match_result: 'MATCH_RESULT_MATCH',
 			proof_token: { token: randomUUID() },
@@ -266,7 +471,7 @@ function createMock() {
 
 	function answer({ method, path, query, body }) {
 		const segments = path.split('/').map(decodeURIComponent);
-		const collection = segments[0] === 'sepa' ? segments.splice(0, 2).join('/') : segments.shift();
+		const collection = ['sepa', 'international'].includes(segments[0]) ? segments.splice(0, 2).join('/') : segments.shift();
 		const [id, action, child] = segments;
 
 		const pattern = [collection, id && ':id', action, child && ':child'].filter(Boolean).join('/');
@@ -292,7 +497,7 @@ function createMock() {
 			const changes = ACTIONS[`${collection}/${action}`];
 			if (method === 'POST' && changes && !child) {
 				const entry = update(find(collection, id), changes);
-				if (SILENT_ACTIONS.includes(action)) return undefined;
+				if (SILENT_ACTIONS.includes(action) && collection !== 'sepa/direct_debit_subscriptions') return undefined;
 				// Qonto returns supplier invoices without a surrounding key here
 				return collection === 'supplier_invoices' ? entry : { [key]: entry };
 			}

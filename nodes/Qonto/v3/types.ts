@@ -1,10 +1,12 @@
 import { IDataObject, IExecuteFunctions, INodeExecutionData, INodeProperties } from 'n8n-workflow';
 
 import { IdempotencyKeys } from '../shared';
+import { SentPayments } from './duplicates';
 
 /** State shared by all items of one execution. */
 export interface ExecutionState {
 	idempotencyKeys: IdempotencyKeys;
+	sentPayments: SentPayments;
 }
 
 /** One operation: what the editor shows and what the node does, side by side. */
@@ -16,6 +18,8 @@ export interface Operation {
 	description: string;
 	/** Qonto does not accept an API key for this operation. */
 	needsOAuth2?: boolean;
+	/** The operation moves money or gives somebody access to money. */
+	isLockedForAgents?: boolean;
 	/** Fields of this operation. They are only shown while it is selected. */
 	fields: INodeProperties[];
 	execute(

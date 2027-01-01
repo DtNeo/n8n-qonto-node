@@ -6,6 +6,7 @@ import { beneficiaryIdsField } from './fields';
 export const trust: Operation = {
 	name: 'Trust',
 	value: 'trust',
+	isLockedForAgents: true,
 	action: 'Trust beneficiaries',
 	description: 'Allow transfers to these beneficiaries without an approval in the Qonto app',
 	needsOAuth2: true,

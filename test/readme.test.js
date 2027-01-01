@@ -30,6 +30,19 @@ test('the README lists every operation of version 3', () => {
 	);
 });
 
+test('the README lists every operation that AI agents cannot use', () => {
+	const listed = readTable('## Use by AI agents', 'Resource').flatMap(([names, locked]) =>
+		names.split(', ').map((name) => [name, locked.replace(/, because.*/, '').split(', ')]),
+	);
+	const locked = resources
+		.map(({ name, operations }) => [
+			name,
+			operations.filter(({ isLockedForAgents }) => isLockedForAgents).map((operation) => operation.name),
+		])
+		.filter(([, names]) => names.length > 0);
+	assert.deepEqual(Object.fromEntries(listed), Object.fromEntries(locked));
+});
+
 test('the README lists every event of the polling trigger', () => {
 	assert.deepEqual(
 		readTable('## Polling trigger', 'Event').map(([event]) => event).sort(),

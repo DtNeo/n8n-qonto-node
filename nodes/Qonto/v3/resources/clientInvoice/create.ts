@@ -2,6 +2,7 @@ import { IDataObject } from 'n8n-workflow';
 
 import { qontoRequest, toCalendarDate } from '../../../shared';
 import { currencyField, getDocumentFields, getItems, itemsFields } from '../../documents';
+import { readId } from '../../searchFields';
 import { Operation } from '../../types';
 import { clientIdField } from '../client/fields';
 import { DATES, optionalFields, TEXTS } from './fields';
@@ -75,7 +76,7 @@ export const create: Operation = {
 			method: 'POST',
 			endpoint: 'client_invoices',
 			body: {
-				client_id: this.getNodeParameter('clientId', itemIndex) as string,
+				client_id: readId(this, 'clientId', itemIndex),
 				status: this.getNodeParameter('status', itemIndex) as string,
 				issue_date: date('issueDate'),
 				due_date: date('dueDate'),

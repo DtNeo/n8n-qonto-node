@@ -2,6 +2,7 @@ import { IDataObject, NodeOperationError } from 'n8n-workflow';
 
 import { encodePathSegment, qontoRequest } from '../../../shared';
 import { withoutEmpty } from '../../fields';
+import { readId } from '../../searchFields';
 import { Operation } from '../../types';
 import { clientIdField, detailsField, kindField, toClient } from './fields';
 
@@ -22,7 +23,7 @@ export const update: Operation = {
 		]),
 	],
 	async execute(itemIndex) {
-		const endpoint = `clients/${encodePathSegment(this.getNodeParameter('clientId', itemIndex) as string)}`;
+		const endpoint = `clients/${encodePathSegment(readId(this, 'clientId', itemIndex))}`;
 		const changes = toClient(this.getNodeParameter('details', itemIndex) as IDataObject);
 		if (Object.keys(changes).length === 0) {
 			throw new NodeOperationError(this.getNode(), 'Add at least one field to update', { itemIndex });

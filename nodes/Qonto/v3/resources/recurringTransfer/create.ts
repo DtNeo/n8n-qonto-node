@@ -1,6 +1,7 @@
 import { IDataObject, NodeOperationError } from 'n8n-workflow';
 
 import { qontoRequest, toCalendarDate } from '../../../shared';
+import { findRecurringTransfer, runningDuplicateField, sendOnce } from '../../duplicates';
 import { bankAccountField, idempotencyKeyField, withoutEmpty } from '../../fields';
 import { readText } from '../../operations';
 import {
@@ -18,6 +19,7 @@ import { Operation } from '../../types';
 export const create: Operation = {
 	name: 'Create',
 	value: 'create',
+	isLockedForAgents: true,
 	action: 'Create a recurring transfer',
 	description:
 		'Send the same amount regularly. The node checks the name of the payee, and you have to confirm this in the Qonto app.',
@@ -74,6 +76,7 @@ export const create: Operation = {
 			default: '',
 			displayOptions: { show: { ends: ['date'] } },
 		},
+		runningDuplicateField,
 		nameCheckField,
 		approvalField,
 		idempotencyKeyField('recurring transfer'),
@@ -96,7 +99,7 @@ export const create: Operation = {
 			],
 		},
 	],
-	async execute(itemIndex, { idempotencyKeys }) {
+	async execute(itemIndex, { idempotencyKeys, sentPayments: sent }) {
 		// Check all input before the first request
 		const amount = readAmount.call(this, itemIndex);
 		const idempotencyKey = idempotencyKeys.get(itemIndex);
@@ -111,30 +114,41 @@ export const create: Operation = {
 		}
 
 		const payee = await readPayee.call(this, itemIndex);
-		const check = await checkPayee.call(this, itemIndex, payee);
-		const { recurring_transfer: transfer } = await qontoRequest.call(this, {
-			method: 'POST',
-			endpoint: 'sepa/recurring_transfers',
-			body: {
-				vop_proof_token: check.proofToken,
-				recurring_transfer: {
-					...payee.target,
-					bank_account_id: readText(this, 'bankAccountId', itemIndex),
-					amount,
-					reference: readText(this, 'reference', itemIndex),
-					frequency: readText(this, 'frequency', itemIndex),
-					first_execution_date: firstDate,
-					...withoutEmpty({
-						last_execution_date: lastDate,
-						note: fields.note,
-						attachment_ids: toList(fields.attachmentIds),
-					}),
-				},
+		const reference = readText(this, 'reference', itemIndex);
+		const frequency = readText(this, 'frequency', itemIndex);
+		const payment = { iban: payee.iban, beneficiaryId: payee.target.beneficiary_id as string, amount, reference };
+		return await sendOnce(this, itemIndex, {
+			kind: `recurring ${frequency}`,
+			payment,
+			sent,
+			find: async () => await findRecurringTransfer.call(this, itemIndex, payment, frequency),
+			prepare: async () => await checkPayee.call(this, itemIndex, payee),
+			send: async (check) => {
+				const { recurring_transfer: transfer } = await qontoRequest.call(this, {
+					method: 'POST',
+					endpoint: 'sepa/recurring_transfers',
+					body: {
+						vop_proof_token: check.proofToken,
+						recurring_transfer: {
+							...payee.target,
+							bank_account_id: readText(this, 'bankAccountId', itemIndex),
+							amount,
+							reference,
+							frequency,
+							first_execution_date: firstDate,
+							...withoutEmpty({
+								last_execution_date: lastDate,
+								note: fields.note,
+								attachment_ids: toList(fields.attachmentIds),
+							}),
+						},
+					},
+					idempotencyKey,
+					approvalMinutes: this.getNodeParameter('approvalMinutes', itemIndex) as number,
+					itemIndex,
+				});
+				return { ...transfer, payee_check: check.result };
 			},
-			idempotencyKey,
-			approvalMinutes: this.getNodeParameter('approvalMinutes', itemIndex) as number,
-			itemIndex,
 		});
-		return { ...transfer, payee_check: check.result };
 	},
 };

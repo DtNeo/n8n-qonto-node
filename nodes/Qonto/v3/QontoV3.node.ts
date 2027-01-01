@@ -2,6 +2,7 @@ import {
 	IDataObject,
 	IExecuteFunctions,
 	INodeExecutionData,
+	INodeProperties,
 	INodeType,
 	INodeTypeBaseDescription,
 	INodeTypeDescription,
@@ -9,13 +10,30 @@ import {
 } from 'n8n-workflow';
 
 import { IdempotencyKeys } from '../shared';
+import { stopIfLocked, withoutLockedOperations } from './agents';
+import { SentPayments } from './duplicates';
+import * as listSearch from './listSearch';
 import * as loadOptions from './loadOptions';
 import { buildProperties } from './properties';
 import { resources } from './resources';
+import { canSimplify, simplify } from './simplify';
 import { ExecutionState } from './types';
+import { toVersion3 } from './version3';
 
-const versionDescription: Partial<INodeTypeDescription> = {
-	version: 3,
+const authenticationField: INodeProperties = {
+	displayName: 'Authentication',
+	name: 'authentication',
+	type: 'options',
+	options: [
+		{ name: 'API Key', value: 'logKey' },
+		{ name: 'OAuth2', value: 'oAuth2' },
+	],
+	default: 'logKey',
+	description: 'An API key covers most operations. OAuth2 is needed for actions such as SEPA transfers.',
+};
+
+const getVersionDescription = (version: number): Partial<INodeTypeDescription> => ({
+	version,
 	defaults: { name: 'Qonto' },
 	inputs: ['main'],
 	outputs: ['main'],
@@ -31,21 +49,13 @@ const versionDescription: Partial<INodeTypeDescription> = {
 			displayOptions: { show: { authentication: ['oAuth2'] } },
 		},
 	],
-	properties: [
-		{
-			displayName: 'Authentication',
-			name: 'authentication',
-			type: 'options',
-			options: [
-				{ name: 'API Key', value: 'logKey' },
-				{ name: 'OAuth2', value: 'oAuth2' },
-			],
-			default: 'logKey',
-			description: 'An API key covers most operations. OAuth2 is needed for actions such as SEPA transfers.',
-		},
-		...buildProperties(resources),
-	],
-};
+	properties:
+		version === 3
+			? [authenticationField, ...buildProperties(resources)].map(toVersion3)
+			: [authenticationField, ...buildProperties(resources, withoutLockedOperations(resources))],
+	// An AI agent can use the node from version 3.1 on
+	...(version > 3 && { usableAsTool: true as const }),
+});
 
 const isItem = (result: IDataObject | INodeExecutionData): result is INodeExecutionData =>
 	'json' in result && 'binary' in result;
@@ -53,11 +63,11 @@ const isItem = (result: IDataObject | INodeExecutionData): result is INodeExecut
 export class QontoV3 implements INodeType {
 	description: INodeTypeDescription;
 
-	constructor(baseDescription: INodeTypeBaseDescription) {
-		this.description = { ...baseDescription, ...versionDescription } as INodeTypeDescription;
+	constructor(baseDescription: INodeTypeBaseDescription, version: number) {
+		this.description = { ...baseDescription, ...getVersionDescription(version) } as INodeTypeDescription;
 	}
 
-	methods = { loadOptions };
+	methods = { loadOptions, listSearch };
 
 	async execute(this: IExecuteFunctions): Promise<INodeExecutionData[][]> {
 		const items = this.getInputData();
@@ -74,6 +84,7 @@ export class QontoV3 implements INodeType {
 			);
 		}
 
+		stopIfLocked.call(this, operation);
 		if (operation.needsOAuth2 && this.getNodeParameter('authentication', 0) !== 'oAuth2') {
 			throw new NodeOperationError(
 				this.getNode(),
@@ -84,6 +95,7 @@ export class QontoV3 implements INodeType {
 
 		const state: ExecutionState = {
 			idempotencyKeys: new IdempotencyKeys(this, items.length, 'idempotencyKey', true),
+			sentPayments: new SentPayments(),
 		};
 		const output: INodeExecutionData[] = [];
 
@@ -91,8 +103,13 @@ export class QontoV3 implements INodeType {
 			const pairedItem = { item: itemIndex };
 			try {
 				const result = await operation.execute.call(this, itemIndex, state);
+				const isShort =
+					canSimplify(resourceName, operationName) &&
+					(this.getNodeParameter('simplify', itemIndex, false) as boolean);
 				for (const entry of Array.isArray(result) ? result : [result]) {
-					output.push(isItem(entry) ? { ...entry, pairedItem } : { json: entry as IDataObject, pairedItem });
+					const item = isItem(entry) ? entry : { json: entry as IDataObject };
+					const json = isShort ? simplify(resourceName, item.json) : item.json;
+					output.push({ ...item, json, pairedItem });
 				}
 			} catch (error) {
 				if (!this.continueOnFail()) throw error;

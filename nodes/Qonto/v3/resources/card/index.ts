@@ -31,13 +31,17 @@ export const card: Resource = {
 		updateRestrictions,
 		updateNickname,
 		change('lock', 'Lock', 'Lock a card', 'Block a card until somebody unlocks it'),
-		change('unlock', 'Unlock', 'Unlock a card', 'Make a locked card work again. Qonto may keep its own locks.'),
+		{
+			...change('unlock', 'Unlock', 'Unlock a card', 'Make a locked card work again. Qonto may keep its own locks.'),
+			isLockedForAgents: true,
+		},
 		change('lost', 'Report as Lost', 'Report a card as lost', 'Block a physical card permanently'),
 		change('stolen', 'Report as Stolen', 'Report a card as stolen', 'Block a physical card permanently'),
 		change('discard', 'Discard', 'Discard a card', 'Block a card permanently. This cannot be undone.'),
 		idOperation({
 			name: 'Get Details URL',
 			value: 'getDetailsUrl',
+			isLockedForAgents: true,
 			action: 'Get the URL with the details of a card',
 			description:
 				'Get an address that shows the number of the card after an approval. Treat it like the card itself.',
