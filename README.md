@@ -198,6 +198,7 @@ The names below match the n8n editor. New nodes use version 3.1, which differs f
 
 ¹ Requires OAuth2.
 
+- **Lists with a search:** You select clients, suppliers, beneficiaries, client invoices and supplier invoices from a list, or enter their ID. In expressions, use the ID. Nodes of version 3 only have a field for the ID.
 - **Files:** The **Get** operations of attachments, statements, client invoices, quotes and supplier invoices can add the file to the output with **Download File**.
 - **Dates:** A date without a time zone is read in the time zone of the workflow.
 - **Errors:** Messages from Qonto are shown with the field they refer to and a trace ID for Qonto support.

@@ -954,17 +954,21 @@ test('every operation in the editor is covered by this file', () => {
 	assert.deepEqual(offered.sort(), [...Object.keys(OPERATIONS), ...TESTED_ELSEWHERE].sort());
 });
 
-for (const [name, expected] of Object.entries(OPERATIONS)) {
-	test(`${name} sends the documented request and returns the data`, async () => {
+const CASES = [3, 3.1].flatMap((version) => Object.entries(OPERATIONS).map((entry) => [version, ...entry]));
+
+for (const [version, name, expected] of CASES) {
+	test(`${name} sends the documented request and returns the data in version ${version}`, async () => {
 		const [resource, operation] = name.split('/');
 		const { requests, output } = await runNode(
 			{
 				authentication: needsOAuth2(resource, operation) ? 'oAuth2' : 'logKey',
 				resource,
 				operation,
+				// This check has its own tests and sends more requests
+				duplicateCheck: 'off',
 				...expected.parameters,
 			},
-			{ respond: () => expected.response },
+			{ version, respond: () => expected.response },
 		);
 
 		assert.equal(requests.length, 1);

@@ -1,6 +1,7 @@
 import { IDataObject, IExecuteFunctions, INodeProperties, NodeOperationError } from 'n8n-workflow';
 
 import { encodePathSegment, qontoRequest } from '../shared';
+import { beneficiaryField, readId } from './searchFields';
 
 /** Fields and checks shared by the operations that move money. */
 
@@ -129,15 +130,7 @@ export const payeeFields: INodeProperties[] = [
 		],
 		default: 'beneficiary',
 	},
-	{
-		displayName: 'Beneficiary ID',
-		name: 'beneficiaryId',
-		type: 'string',
-		required: true,
-		default: '',
-		displayOptions: { show: { payee: ['beneficiary'] } },
-		description: 'The UUID of the beneficiary, for example from "Beneficiary > Get Many"',
-	},
+	beneficiaryField({ displayOptions: { show: { payee: ['beneficiary'] } } }),
 	{
 		displayName: 'Payee Name',
 		name: 'payeeName',
@@ -185,7 +178,7 @@ export interface Payee {
 export async function readPayee(this: IExecuteFunctions, itemIndex: number): Promise<Payee> {
 	const read = (name: string) => String(this.getNodeParameter(name, itemIndex)).trim();
 	if (read('payee') === 'beneficiary') {
-		const id = read('beneficiaryId');
+		const id = readId(this, 'beneficiaryId', itemIndex);
 		const { beneficiary } = await qontoRequest.call(this, {
 			endpoint: `sepa/beneficiaries/${encodePathSegment(id)}`,
 			itemIndex,

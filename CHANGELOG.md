@@ -7,6 +7,7 @@ Existing workflows keep their behavior. New nodes use version 3.1 of the node.
 ### New
 
 - **Protection against double transfers:** Before it sends money, the node looks for a transfer with the same payee, amount and reference, and does not send it again. If it cannot check this, it sends nothing. New nodes do this by default. In existing nodes of version 3, turn it on under **If the Transfer Already Exists**. See [Avoiding double transfers](https://github.com/DtNeo/n8n-qonto-node/blob/develop/README.md#avoiding-double-transfers).
+- **Lists with a search** for clients, suppliers, beneficiaries, client invoices and supplier invoices, instead of copying IDs. You can still enter an ID. Existing nodes keep their text fields.
 
 ## 3.0.1 - 2027-01-01
 

@@ -1,5 +1,6 @@
 import { encodePathSegment, qontoRequest } from '../../../shared';
 import { withoutEmpty } from '../../fields';
+import { readId } from '../../searchFields';
 import { Operation } from '../../types';
 import { supplierInvoiceIdField } from './fields';
 
@@ -43,7 +44,7 @@ export const reject: Operation = {
 		},
 	],
 	async execute(itemIndex) {
-		const id = this.getNodeParameter('supplierInvoiceId', itemIndex) as string;
+		const id = readId(this, 'supplierInvoiceId', itemIndex);
 		return await qontoRequest.call(this, {
 			method: 'POST',
 			endpoint: `supplier_invoices/${encodePathSegment(id)}/reject`,

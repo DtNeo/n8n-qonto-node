@@ -1,8 +1,9 @@
 import { IDataObject, INodeProperties } from 'n8n-workflow';
 
-import { idField, withoutEmpty } from '../../fields';
+import { withoutEmpty } from '../../fields';
+import { clientField } from '../../searchFields';
 
-export const clientIdField = idField('Client ID', 'clientId', 'The UUID of the client');
+export const clientIdField = clientField();
 
 export const kindField: INodeProperties = {
 	displayName: 'Type',

@@ -2,6 +2,7 @@ import { IDataObject, IExecuteFunctions, IHttpRequestMethods, INodeProperties } 
 
 import { encodePathSegment, qontoRequest, qontoRequestAll } from '../shared';
 import { getLimit, returnAllFields } from './fields';
+import { readId } from './searchFields';
 import { Operation } from './types';
 
 /** Builders for operations that only differ in their texts and their endpoint. */
@@ -32,7 +33,7 @@ export function idOperation({ idField, method = 'GET', endpoint, key, ...texts }
 		...texts,
 		fields: [idField],
 		async execute(itemIndex) {
-			const id = String(this.getNodeParameter(idField.name, itemIndex)).trim();
+			const id = readId(this, idField.name, itemIndex);
 			const response = await qontoRequest.call(this, {
 				method,
 				endpoint: endpoint(encodePathSegment(id)),

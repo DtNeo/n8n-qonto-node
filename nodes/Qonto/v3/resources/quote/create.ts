@@ -2,6 +2,7 @@ import { IDataObject } from 'n8n-workflow';
 
 import { qontoRequest, toCalendarDate } from '../../../shared';
 import { currencyField, getDocumentFields, getItems, itemsFields } from '../../documents';
+import { readId } from '../../searchFields';
 import { Operation } from '../../types';
 import { clientIdField } from '../client/fields';
 import { optionalFields, TEXTS } from './fields';
@@ -48,7 +49,7 @@ export const create: Operation = {
 			method: 'POST',
 			endpoint: 'quotes',
 			body: {
-				client_id: this.getNodeParameter('clientId', itemIndex) as string,
+				client_id: readId(this, 'clientId', itemIndex),
 				issue_date: date('issueDate'),
 				expiry_date: date('expiryDate'),
 				terms_and_conditions: this.getNodeParameter('terms', itemIndex) as string,

@@ -10,6 +10,7 @@ import {
 
 import { IdempotencyKeys } from '../shared';
 import { SentPayments } from './duplicates';
+import * as listSearch from './listSearch';
 import * as loadOptions from './loadOptions';
 import { buildProperties } from './properties';
 import { resources } from './resources';
@@ -59,7 +60,7 @@ export class QontoV3 implements INodeType {
 		this.description = { ...baseDescription, ...getVersionDescription(version) } as INodeTypeDescription;
 	}
 
-	methods = { loadOptions };
+	methods = { loadOptions, listSearch };
 
 	async execute(this: IExecuteFunctions): Promise<INodeExecutionData[][]> {
 		const items = this.getInputData();

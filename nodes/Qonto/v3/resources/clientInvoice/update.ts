@@ -2,6 +2,7 @@ import { IDataObject, NodeOperationError } from 'n8n-workflow';
 
 import { encodePathSegment, qontoRequest } from '../../../shared';
 import { currencyField, getDocumentFields, getItems, itemsFields } from '../../documents';
+import { clientField, readId, toId } from '../../searchFields';
 import { Operation } from '../../types';
 import { clientInvoiceIdField, DATES, optionalFields, TEXTS } from './fields';
 
@@ -19,7 +20,7 @@ export const update: Operation = {
 			placeholder: 'Add Field',
 			default: {},
 			options: [
-				{ displayName: 'Client ID', name: 'clientId', type: 'string', default: '' },
+				clientField({ required: false }),
 				{ displayName: 'Due Date', name: 'dueDate', type: 'dateTime', default: '' },
 				{ displayName: 'Issue Date', name: 'issueDate', type: 'dateTime', default: '' },
 				{ displayName: 'Payment IBAN', name: 'iban', type: 'string', default: '' },
@@ -39,8 +40,9 @@ export const update: Operation = {
 		})),
 	],
 	async execute(itemIndex) {
-		const id = this.getNodeParameter('clientInvoiceId', itemIndex) as string;
+		const id = readId(this, 'clientInvoiceId', itemIndex);
 		const fields = this.getNodeParameter('updateFields', itemIndex) as IDataObject;
+		if (fields.clientId) fields.clientId = toId(fields.clientId);
 		const body = getDocumentFields.call(this, itemIndex, fields, {
 			dates: { ...DATES, dueDate: 'due_date', issueDate: 'issue_date' },
 			texts: { ...TEXTS, clientId: 'client_id' },

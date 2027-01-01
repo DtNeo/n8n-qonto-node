@@ -1,4 +1,5 @@
 import { encodePathSegment, qontoRequest } from '../../../shared';
+import { readId } from '../../searchFields';
 import { Operation } from '../../types';
 import { beneficiaryIdField } from './fields';
 
@@ -10,7 +11,7 @@ export const remove: Operation = {
 	needsOAuth2: true,
 	fields: [beneficiaryIdField],
 	async execute(itemIndex) {
-		const id = this.getNodeParameter('beneficiaryId', itemIndex) as string;
+		const id = readId(this, 'beneficiaryId', itemIndex);
 		await qontoRequest.call(this, {
 			method: 'DELETE',
 			endpoint: `sepa/beneficiaries/${encodePathSegment(id)}`,
