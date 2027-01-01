@@ -1,0 +1,96 @@
+{
+  "name": "Qonto: prepare a transfer for approval",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Prepare a transfer\nCreates a transfer request from a form. **No money moves** until somebody approves the request in the Qonto app.\n\n**Setup:** Select a Qonto OAuth2 credential with the scope `request_transfers.write`.",
+        "height": 220,
+        "width": 420
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -40,
+        -260
+      ],
+      "id": "transfer-request-note",
+      "name": "Read Me"
+    },
+    {
+      "parameters": {
+        "formTitle": "Request a payment",
+        "formDescription": "Somebody has to approve the transfer in the Qonto app.",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Payee",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "IBAN",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Amount",
+              "placeholder": "1250.50",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Invoice Number",
+              "requiredField": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.2,
+      "position": [
+        0,
+        0
+      ],
+      "id": "transfer-request-1",
+      "name": "Payment Form",
+      "webhookId": "qonto-example-transfer-request"
+    },
+    {
+      "parameters": {
+        "authentication": "oAuth2",
+        "resource": "request",
+        "operation": "createTransfer",
+        "payeeName": "={{ $json.Payee }}",
+        "payeeIban": "={{ $json.IBAN }}",
+        "amount": "={{ $json.Amount }}",
+        "reference": "={{ $json['Invoice Number'] }}",
+        "note": "=Invoice {{ $json['Invoice Number'] }}, entered in the n8n form",
+        "idempotencyKey": "={{ $json['Invoice Number'] }}",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-qonto.qonto",
+      "typeVersion": 3,
+      "position": [
+        240,
+        0
+      ],
+      "id": "transfer-request-2",
+      "name": "Create Transfer Request"
+    }
+  ],
+  "connections": {
+    "Payment Form": {
+      "main": [
+        [
+          {
+            "node": "Create Transfer Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {}
+}
