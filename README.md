@@ -223,16 +223,19 @@ With the **Qonto Trigger**, Qonto reports an event within seconds, and n8n does 
 
 | Events | Scope in addition to `webhook` |
 | --- | --- |
-| Transaction created, updated | `organization.read` |
-| Transfer created, processing, settled, declined, canceled | `organization.read` |
-| Recurring transfer, bank account or organization changed | `organization.read` |
-| Beneficiary, client or product created, updated, deleted | `organization.read` |
-| Member created, updated | `organization.read` |
-| Client invoice changed | `client_invoices.read` |
-| Card changed | `card.read` |
-| Payment link changed | `payment_link.read` |
-| Direct debit mandate or collection changed | `sepa_direct_debit.read` |
-| Terminal payment changed | `terminal.read` |
+| Transaction Created, Transaction Updated | `organization.read` |
+| Transfer Created, Transfer Processing, Transfer Settled, Transfer Declined, Transfer Canceled | `organization.read` |
+| Recurring Transfer Changed | `organization.read` |
+| Bank Account Changed, Organization Closed | `organization.read` |
+| Beneficiary Created, Beneficiary Updated, Beneficiary Deleted | `organization.read` |
+| Client Created, Client Updated, Client Deleted | `organization.read` |
+| Product Created, Product Updated, Product Deleted | `organization.read` |
+| Member Created, Member Updated | `organization.read` |
+| Client Invoice Changed | `client_invoices.read` |
+| Card Changed | `card.read` |
+| Payment Link Changed | `payment_link.read` |
+| Direct Debit Mandate Accepted, Direct Debit Collection Changed | `sepa_direct_debit.read` |
+| Terminal Payment Changed | `terminal.read` |
 
 - **Setup:** Select the events and activate the workflow. The trigger creates the webhook subscription at Qonto and removes it when you deactivate the workflow.
 - **Security:** The trigger checks the signature of each event and rejects all others.
@@ -316,7 +319,7 @@ Contributions are welcome. To add an operation to version 3:
 1. Create a branch from `develop`.
 2. Add a file for the operation in `nodes/Qonto/v3/resources/<resource>/` and list it in the `index.ts` next to it. The editor fields and the request belong in the same file.
 3. Describe the documented request and response in `test/v3/operations.test.js`. A test fails if an operation is missing there.
-4. Update the table above, then run `npm run lint`, `npm test` and `npm run check:package`.
+4. Add the operation to the table under [Version 3](#version-3). A test compares the lists of operations and events in this file with the code. Then run `npm run lint`, `npm test` and `npm run check:package`.
 5. Open a pull request against `develop`.
 
 Please report bugs in the [issue tracker](https://github.com/DtNeo/n8n-qonto-node/issues). Never include API keys, IBANs or other account data. This project follows a [Code of Conduct](CODE_OF_CONDUCT.md).
