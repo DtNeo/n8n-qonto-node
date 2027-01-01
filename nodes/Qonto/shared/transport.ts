@@ -35,6 +35,15 @@ export function getBaseUrl(credentials: ICredentialDataDecryptedObject): string 
 }
 
 /**
+ * Headers that depend on the credential. The sandbox requires a token on every request, which n8n
+ * does not add to OAuth2 requests by itself.
+ */
+export function getCredentialHeaders(credentials: ICredentialDataDecryptedObject): IDataObject {
+	const { environment, XQontoStagingToken: token } = credentials;
+	return environment === 'sandbox' && token ? { 'X-Qonto-Staging-Token': token as string } : {};
+}
+
+/**
  * Make an API request to Qonto. Used by version 2 of the node.
  *
  * @param {IExecuteFunctions} this
@@ -72,6 +81,7 @@ export async function qontoApiRequest(
 		qs: query,
 		body,
 		headers: {
+			...getCredentialHeaders(credentials),
 			...headers,
 		},
 	};

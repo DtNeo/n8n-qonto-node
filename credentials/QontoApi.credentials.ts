@@ -1,55 +1,73 @@
 import {
-		IAuthenticateGeneric,
-		ICredentialType,
-		INodeProperties,
+	ICredentialDataDecryptedObject,
+	ICredentialTestRequest,
+	ICredentialType,
+	IHttpRequestOptions,
+	INodeProperties,
 } from 'n8n-workflow';
 
 export class QontoApi implements ICredentialType {
-		name = 'qontoApi';
-		displayName = 'Qonto API';
-		documentationUrl = 'https://api-doc.qonto.com/docs/business-api';
-		properties: INodeProperties[] = [
-				{
-				displayName: 'Environment Type',
-						name: 'environment',
-						type: 'options',
-						options: [
-								{
-										name: 'Production',
-										value: 'production',
-								},
-								{
-										name: 'Sandbox',
-										value: 'sandbox',
-								},
-						],
-						default: 'production',
-				},
-				{
-						displayName: 'login',
-						name: 'login',
-						type: 'string',
-						default: '',
-						placeholder: 'scep-1111',
-				},
-				{
-						displayName: 'secret key',
-						name: 'secretKey',
-						type: 'string',
-						typeOptions: {
-							password: true,
-						},
-						default: '',
-						placeholder: 'f8952b8244c0ce693c8f793a07e807f8',
-				},
-		];
+	name = 'qontoApi';
+	displayName = 'Qonto API';
+	documentationUrl = 'https://docs.qonto.com/guides/authentication/api-key';
+	properties: INodeProperties[] = [
+		{
+			displayName: 'Environment Type',
+			name: 'environment',
+			type: 'options',
+			options: [
+				{ name: 'Production', value: 'production' },
+				{ name: 'Sandbox', value: 'sandbox' },
+			],
+			default: 'production',
+		},
+		{
+			displayName: 'Login',
+			name: 'login',
+			type: 'string',
+			default: '',
+			description: 'The login under "Integrations and Partnerships > API key" in the Qonto app',
+		},
+		{
+			displayName: 'Secret Key',
+			name: 'secretKey',
+			type: 'string',
+			typeOptions: { password: true },
+			default: '',
+		},
+		{
+			displayName: 'Staging Token',
+			name: 'XQontoStagingToken',
+			type: 'string',
+			typeOptions: { password: true },
+			default: '',
+			displayOptions: { show: { environment: ['sandbox'] } },
+			description: 'The token from the Authentication page of the Qonto Developer Portal',
+		},
+	];
 
-		authenticate: IAuthenticateGeneric = {
-				type: 'generic',
-				properties: {
-						headers: {
-								Authorization: '={{$credentials.login}}:{{$credentials.secretKey}}',
-						},
-				},
+	async authenticate(
+		credentials: ICredentialDataDecryptedObject,
+		requestOptions: IHttpRequestOptions,
+	): Promise<IHttpRequestOptions> {
+		const { environment, login, secretKey, XQontoStagingToken: stagingToken } = credentials;
+		return {
+			...requestOptions,
+			headers: {
+				...requestOptions.headers,
+				Authorization: `${login}:${secretKey}`,
+				...(environment === 'sandbox' && stagingToken
+					? { 'X-Qonto-Staging-Token': stagingToken }
+					: {}),
+			},
 		};
+	}
+
+	test: ICredentialTestRequest = {
+		request: {
+			baseURL:
+				'={{ $credentials.environment === "sandbox" ? "https://thirdparty-sandbox.staging.qonto.co" : "https://thirdparty.qonto.com" }}',
+			url: '/v2/organization',
+		},
+	};
 }

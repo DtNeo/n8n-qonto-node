@@ -38,7 +38,7 @@ const wrapError = (status, errors) =>
 	});
 
 /** Run the node with mocked HTTP. Returns the requests it sent and its output items. */
-async function runNode(itemParameters, { respond = () => ({}), continueOnFail = false } = {}) {
+async function runNode(itemParameters, { respond = () => ({}), continueOnFail = false, credentials } = {}) {
 	const parameters = [itemParameters].flat().map(buildParameters);
 	const requests = [];
 	const downloads = [];
@@ -52,7 +52,7 @@ async function runNode(itemParameters, { respond = () => ({}), continueOnFail = 
 			if (fallback.length) return fallback[0];
 			throw new Error(`Could not get parameter "${name}"`);
 		},
-		getCredentials: async () => ({ environment: 'production', secretKey: 'test-secret' }),
+		getCredentials: async () => credentials ?? { environment: 'production', secretKey: 'test-secret' },
 		helpers: {
 			httpRequestWithAuthentication: async (credentialType, options) => {
 				const path = options.url.replace('https://thirdparty.qonto.com/v2/', '');

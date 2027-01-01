@@ -103,6 +103,29 @@ test('an error of Qonto is shown with its details', async () => {
 	});
 });
 
+test('a missing OAuth2 scope is explained', async () => {
+	const respond = () => {
+		throw wrapError(403, [{ code: 'forbidden', detail: 'missing required oauth scope' }]);
+	};
+	await assert.rejects(runNode({ ...get, authentication: 'oAuth2' }, { respond }), (error) => {
+		assert.match(error.message, /missing required oauth scope/);
+		assert.match(error.description, /Developer Portal.*connect the account again/);
+		return true;
+	});
+});
+
+test('the staging token is sent with OAuth2 requests to the sandbox', async () => {
+	const { requests } = await runNode(
+		{ ...get, authentication: 'oAuth2' },
+		{
+			credentials: { environment: 'sandbox', XQontoStagingToken: 'token' },
+			respond: () => ({ transaction: { id: '1' } }),
+		},
+	);
+	assert.match(requests[0].url, /^https:\/\/thirdparty-sandbox\.staging\.qonto\.co\/v2\//);
+	assert.deepEqual(requests[0].headers, { 'X-Qonto-Staging-Token': 'token' });
+});
+
 test('a request is repeated if Qonto reports too many requests', async () => {
 	const { requests, output } = await runNode(get, {
 		respond: (_, count) => {
