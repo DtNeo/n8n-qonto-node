@@ -1,6 +1,5 @@
 const assert = require('node:assert/strict');
 const { test } = require('node:test');
-const { QontoApi } = require('../../dist/credentials/QontoApi.credentials.js');
 const { runNode } = require('./helpers');
 
 const showTransaction = { resource: 'transactions', operation: 'showTransaction' };
@@ -9,15 +8,6 @@ test('the API key is injected by n8n and not part of the request options', async
 	const { requests } = await runNode(showTransaction);
 	assert.equal(requests[0].credentialType, 'qontoApi');
 	assert.ok(!JSON.stringify(requests[0]).includes('test-secret'));
-	assert.equal(
-		new QontoApi().authenticate.properties.headers.Authorization,
-		'={{$credentials.login}}:{{$credentials.secretKey}}',
-	);
-});
-
-test('the secret key is a password field', () => {
-	const field = new QontoApi().properties.find(({ name }) => name === 'secretKey');
-	assert.equal(field.typeOptions.password, true);
 });
 
 test('IDs cannot redirect a request to another endpoint', async () => {

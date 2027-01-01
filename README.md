@@ -61,17 +61,31 @@ All operations of version 3 accept either method. In version 2, the operations m
 1. In the [Qonto web app](https://app.qonto.com), open **Integrations and Partnerships > API key**.
 2. Copy the login and the secret key.
 3. In n8n, create a **Qonto API** credential and enter both values. Keep **Environment Type** set to **Production**.
+4. Save the credential. n8n then tests the connection.
 
 More details: [Qonto API key guide](https://docs.qonto.com/guides/authentication/api-key).
 
 ### OAuth2
 
-1. Create an app in the [Qonto Developer Portal](https://developers.qonto.com/).
-2. In n8n, create a **Qonto OAuth2 API** credential. Add the redirect URL shown there to your Qonto app.
-3. Enter the client ID, the client secret and the scopes you need, separated by spaces.
-4. Connect the account.
+You need an app in Qonto, which takes a few minutes. OAuth2 is worth the effort if you need actions that do not accept an API key, or if you want to limit what n8n can do.
 
-Add `offline_access` to the scopes so that n8n can renew the access token. The other scopes depend on what you want to do:
+1. In n8n, create a **Qonto OAuth2 API** credential and copy the **OAuth Redirect URL** shown there.
+2. Sign up in the [Qonto Developer Portal](https://developers.qonto.com/) with **Sign in with Qonto**.
+3. Create an app with the use case **Automate your business operations**. It can use all scopes without a review by Qonto. You cannot change the use case later.
+4. Open **Settings**, switch to **Production** at the top right, and add the redirect URL exactly as n8n shows it.
+5. In the same place, enable the scopes you need under **OAuth scopes**.
+6. Open **Authentication**, switch to **Production**, and copy the client ID and the client secret into the n8n credential.
+7. Check the **Scope** field, save the credential and connect the account. Choose the organization on the Qonto page.
+
+To test the connection, run **Organization > Get**.
+
+- **Scopes:** The credential suggests `offline_access organization.read attachment.read attachment.write supplier_invoice.read client_invoices.read webhook`, none of which can move money. Remove what you do not need. Every scope in the credential must also be enabled for the app, otherwise Qonto refuses the connection with `invalid_scope`.
+- **Changed scopes:** Connect the account again after you change the scopes.
+- **Staying connected:** Keep `offline_access`. Without it, the connection ends after one hour. With it, n8n renews the connection by itself. If n8n does not call Qonto for 90 days, you have to connect again.
+- **Several organizations:** Create one credential for each organization.
+- **One credential, one n8n instance:** Qonto accepts each refresh token only once. Connect separately in each n8n instance instead of copying a connected credential.
+
+Scopes for version 3 and the trigger:
 
 | Task | Scope |
 | --- | --- |
@@ -92,7 +106,7 @@ Add `offline_access` to the scopes so that n8n can renew the access token. The o
 | Read client invoices, credit notes and quotes | `client_invoices.read` |
 | Create, change and send client invoices, credit notes and quotes | `client_invoice.write` |
 
-Qonto must approve some sensitive scopes before you can use them in production. See [Scopes & endpoint access](https://docs.qonto.com/api-reference/business-api/introduction/authentication/scopes).
+Apps with another use case need an approval by Qonto for sensitive scopes. See [Scopes & endpoint access](https://docs.qonto.com/api-reference/business-api/introduction/authentication/scopes).
 
 ## Quick start
 
@@ -240,7 +254,7 @@ Every transfer operation has an **Idempotency Key** field. If Qonto receives the
 ## Known limitations
 
 - **Strong Customer Authentication (SCA):** Qonto asks the user to confirm sensitive actions, such as approving a request or paying a beneficiary that is not trusted. The node cannot complete this step, so Qonto rejects these actions. Transfers to [trusted beneficiaries](https://docs.qonto.com/guides/psd2/make-a-transfer) do not need it.
-- **Sandbox:** The sandbox requires an `X-Qonto-Staging-Token` header. The OAuth2 credential has a field for this token, but the node does not send it yet, so sandbox requests are expected to fail.
+- **Sandbox:** The Qonto sandbox requires a staging token from the Developer Portal, which you enter in the credential. The node sends it with every request. Connecting an OAuth2 credential to the sandbox probably still fails, because n8n cannot add this token when it requests the access token. This was not tested.
 - **Older endpoints (version 2):** The Beneficiary and External Transfer resources use `/v2/beneficiaries` and `/v2/external_transfers`. Qonto now only documents their replacements under `/v2/sepa`, so the sign-in methods and scopes listed here for these resources are those of the replacements. New SEPA transfers there also require a payee verification, which the node does not perform.
 - **List Requests (version 2):** This operation has no **Return All** option. It returns the first page as a single item.
 - **Labels and Attachments filters (version 2):** In **List Transactions**, these two options do not use the parameter that Qonto currently documents, so the details may be missing from the output.
@@ -271,7 +285,7 @@ npm test
 | `nodes/Qonto/QontoPollingTrigger.node.ts`, `nodes/Qonto/polling/` | Polling trigger and its events |
 | `nodes/Qonto/shared/` | API requests, pagination, date handling and idempotency keys |
 | `credentials/` | API key and OAuth2 credentials |
-| `test/v2/`, `test/v3/`, `test/trigger/` | Automated tests for each version and the trigger |
+| `test/` | Automated tests for each version, the trigger and the credentials |
 
 ### Contributing
 
@@ -291,6 +305,8 @@ Please report bugs in the [issue tracker](https://github.com/DtNeo/n8n-qonto-nod
 
 - Version 3 of the node, with transactions, attachments, bank accounts, statements, labels, members, requests, suppliers, supplier invoices, clients, products, client invoices, credit notes, quotes, the organization and internal transfers. Existing workflows stay on version 2.
 - Qonto Polling Trigger, which starts a workflow for new or changed transactions, supplier invoices and client invoices, and for new attachments, requests and statements.
+- OAuth2: a default for the scopes, which keeps the connection alive after one hour, corrected sandbox addresses, the staging token for the sandbox and a guide. Connected credentials keep their scopes. Add `offline_access` and connect again if yours ends after one hour.
+- The API key credential is tested when you save it.
 - Long lists are read page by page without repeated entries or endless requests.
 - All transfer operations use the idempotency key you enter. Before, two of them replaced it with a random key.
 - Items that share an idempotency key cause an error, and no transfer is made for them.

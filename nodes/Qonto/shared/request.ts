@@ -11,7 +11,7 @@ import {
 	sleep,
 } from 'n8n-workflow';
 
-import { getBaseUrl, getCredentialType } from './transport';
+import { getBaseUrl, getCredentialHeaders, getCredentialType } from './transport';
 
 export type QontoContext =
 	| IExecuteFunctions
@@ -41,6 +41,9 @@ interface QontoError {
 
 const MAX_RETRIES = 3;
 
+const SCOPE_HINT =
+	'Enable the missing scope for your app in the Qonto Developer Portal, add it to the credential in n8n and connect the account again';
+
 const getStatus = (error: any): number =>
 	Number(error?.httpCode ?? error?.response?.status ?? error?.cause?.response?.status);
 
@@ -60,6 +63,7 @@ function toNodeError(this: QontoContext, error: any, itemIndex?: number): NodeAp
 	return new NodeApiError(this.getNode(), error as JsonObject, {
 		message: `Qonto: ${details.join('; ')}`,
 		description: [
+			/scope/i.test(details.join()) && SCOPE_HINT,
 			codes && `Error code: ${codes}`,
 			response.trace_id && `Trace ID for Qonto support: ${response.trace_id}`,
 		]
@@ -91,7 +95,7 @@ export async function qontoRequest(this: QontoContext, request: QontoRequest): P
 		qs: query,
 		// Sends { status: ['a', 'b'] } as status[]=a&status[]=b and { filter: { x: 1 } } as filter[x]=1
 		arrayFormat: 'brackets',
-		headers: {},
+		headers: getCredentialHeaders(credentials),
 	};
 	if (idempotencyKey) options.headers!['X-Qonto-Idempotency-Key'] = idempotencyKey;
 	if (body !== undefined) options.body = body as IHttpRequestOptions['body'];
