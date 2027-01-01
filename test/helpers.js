@@ -1,6 +1,6 @@
 const { Qonto } = require('../dist/nodes/Qonto/Qonto.node.js');
 
-const node = new Qonto();
+const node = new Qonto().getNodeType(2);
 const { properties } = node.description;
 
 const isVisible = (property, values) =>
