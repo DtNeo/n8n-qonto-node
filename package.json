@@ -25,7 +25,9 @@
     "format": "prettier nodes credentials --write",
     "lint": "eslint nodes credentials package.json",
     "lintfix": "eslint nodes credentials package.json --fix",
-    "prepublishOnly": "npm run build && npm run lint"
+    "test": "npm run build && node --test \"test/*.test.js\"",
+    "check:package": "npm run build && node scripts/check-package.js",
+    "prepublishOnly": "npm run lint && npm test"
   },
   "files": [
     "dist"

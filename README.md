@@ -57,6 +57,13 @@ With an OAuth2 connection you can do more:
 create transfers, upload attachments, manage beneficiaries, and even approve or decline requests.
 
 
+## Development
+
+* `npm ci --ignore-scripts` installs the development tools.
+* `npm run lint` checks the code style.
+* `npm test` builds the node and runs all operations against a mocked Qonto API. No credentials are needed.
+* `npm run check:package` checks that the packed package can be loaded by n8n.
+
 ## Resources
 
 * [n8n community nodes documentation](https://docs.n8n.io/integrations/community-nodes/)
