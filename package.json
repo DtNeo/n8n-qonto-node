@@ -16,7 +16,7 @@
     "url": "https://github.com/DtNeo/n8n-qonto-node.git"
   },
   "engines": {
-    "node": ">=20.15"
+    "node": ">=24"
   },
   "main": "index.js",
   "scripts": {
@@ -45,7 +45,7 @@
     ]
   },
   "devDependencies": {
-    "@types/node": "^22.0.0",
+    "@types/node": "^24.19.5",
     "@typescript-eslint/parser": "^8.79.0",
     "eslint": "^10.17.0",
     "eslint-plugin-n8n-nodes-base": "^2.0.0",

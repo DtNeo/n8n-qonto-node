@@ -12,6 +12,9 @@ updates:
       # @typescript-eslint/parser does not support TypeScript 7 yet
       - dependency-name: typescript
         update-types: ['version-update:semver-major']
+      # Must match the lowest supported Node.js version, see "engines" in package.json
+      - dependency-name: '@types/node'
+        update-types: ['version-update:semver-major']
   - package-ecosystem: github-actions
     directory: /
     target-branch: develop

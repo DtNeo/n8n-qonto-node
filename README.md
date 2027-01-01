@@ -27,7 +27,7 @@ This is a community project. It is not an official Qonto or n8n product.
 
 ## Installation
 
-You need a self-hosted n8n instance.
+You need a self-hosted n8n instance that runs on Node.js 24 or later. The current Docker images of n8n do.
 
 1. In n8n, open **Settings > Community Nodes**.
 2. Select **Install** and enter `n8n-nodes-qonto`.
@@ -338,7 +338,7 @@ Every transfer operation has an **Idempotency Key** field. If Qonto receives the
 
 ## Development
 
-You need Node.js 22 or 24, the versions used in CI.
+You need Node.js 24 or later. CI uses versions 24 and 26.
 
 ```bash
 npm ci --ignore-scripts
@@ -395,6 +395,7 @@ Please report bugs in the [issue tracker](https://github.com/DtNeo/n8n-qonto-nod
 - Filters no longer carry over from one item to the next.
 - Date filters with a time zone are converted to UTC.
 - n8n adds the credentials to each request, and IDs are encoded before they become part of a URL.
+- Node.js 24 is now the lowest supported version, as in n8n itself.
 - Development packages are updated. Tests and security checks run on GitHub.
 
 ### 0.2.0
