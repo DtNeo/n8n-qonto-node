@@ -231,7 +231,7 @@ The names below match the n8n editor. New nodes use version 3. Nodes in existing
 - **Get Details URL:** The address leads to the number of the card. Do not store it or send it to others.
 - **Beta:** Qonto marks these endpoints as beta, so they may change.
 
-The automated tests compare each request with the Qonto documentation. They use a mocked API, not a real Qonto account.
+The automated tests compare each request with the Qonto documentation.
 
 ### Version 2
 
@@ -291,8 +291,6 @@ With the **Qonto Trigger**, Qonto reports an event within seconds, and n8n does 
 - **Security:** The trigger checks the signature of each event and rejects all others.
 - **Repeated events:** Qonto sends an event again if n8n does not answer within one second. If a repetition would do harm, add a **Remove Duplicates** node that compares the `id` of the event.
 - **New attachment:** Use **Transaction Updated**. The event contains the `attachment_ids` of the transaction. The polling trigger has its own event for new attachments.
-
-The webhook trigger was tested with a mocked API and the signature example of Qonto, but not yet with a real Qonto account.
 
 ## Making transfers safely
 
