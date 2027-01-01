@@ -6,12 +6,10 @@ import {
 	IExecuteFunctions,
 } from 'n8n-workflow';
 
-import { NodeConnectionType } from 'n8n-workflow';
-
-import isEmpty from 'lodash/isEmpty';
-
 import {
+	encodePathSegment,
 	handleListing,
+	isEmpty,
 	qontoApiRequest
 } from './helpers';
 
@@ -50,8 +48,8 @@ export class Qonto implements INodeType {
 		defaults: {
 			name: 'Qonto',
 		},
-		inputs: [NodeConnectionType.Main],
-		outputs: [NodeConnectionType.Main],
+		inputs: ['main'],
+		outputs: ['main'],
 		credentials: [
 			{
 				name: 'qontoApi',
@@ -164,7 +162,7 @@ if (resource === 'externalTransfers') {
 	// -----------------------------------------
 	if (operation === 'showAnExternalTransfer') {
 		const id = this.getNodeParameter('id', i) as string;
-		const endpoint = `external_transfers/${id}`;
+		const endpoint = `external_transfers/${encodePathSegment(id)}`;
 
 		responseData = await qontoApiRequest.call(
 			this,
@@ -349,7 +347,7 @@ if (resource === 'beneficiaries') {
 	// -----------------------------------------
 	if (operation === 'showBeneficiary') {
 		const id = this.getNodeParameter('id', i) as string;
-		const endpoint = `beneficiaries/${id}`;
+		const endpoint = `beneficiaries/${encodePathSegment(id)}`;
 
 		responseData = await qontoApiRequest.call(
 			this,
@@ -436,7 +434,7 @@ if (resource === 'attachments') {
 	// -----------------------------------------
 	if (operation === 'showAttachment') {
 		const attachmentId = this.getNodeParameter('id', i) as string;
-		const endpoint = `attachments/${attachmentId}`;
+		const endpoint = `attachments/${encodePathSegment(attachmentId)}`;
 
 		responseData = await qontoApiRequest.call(
 			this,
@@ -481,7 +479,7 @@ if (resource === 'labels') {
 	// -----------------------------------------
 	if (operation === 'showLabel') {
 		const labelId = this.getNodeParameter('id', i) as string;
-		const endpoint = `labels/${labelId}`;
+		const endpoint = `labels/${encodePathSegment(labelId)}`;
 
 		responseData = await qontoApiRequest.call(
 			this,
@@ -515,7 +513,7 @@ if (resource === 'memberships') {
 	// ------------------------
 	if (operation === 'getMembership') {
 		const membershipId = this.getNodeParameter('membership_id', i) as string;
-		const endpoint = `memberships/${membershipId}`;
+		const endpoint = `memberships/${encodePathSegment(membershipId)}`;
 
 		responseData = await handleListing.call(this, headers, 'GET', endpoint, {}, {}, i);
 	}
@@ -592,7 +590,7 @@ if (resource === 'attachmentsInATransaction') {
 	// ------------------------------------------
 	if (operation === 'uploadAttachmentToATransaction') {
 		const transactionId = this.getNodeParameter('transaction_id', i) as string;
-		const endpoint = `transactions/${transactionId}/attachments`;
+		const endpoint = `transactions/${encodePathSegment(transactionId)}/attachments`;
 
 		const idempotencyKey = uuid();
 		headers = {
@@ -638,7 +636,7 @@ if (resource === 'attachmentsInATransaction') {
 	// ------------------------------------------
 	if (operation === 'listAttachmentsInATransaction') {
 		const transactionId = this.getNodeParameter('id', i) as string;
-		const endpoint = `transactions/${transactionId}/attachments`;
+		const endpoint = `transactions/${encodePathSegment(transactionId)}/attachments`;
 
 		responseData = await qontoApiRequest.call(this, headers, 'GET', endpoint, {}, {});
 	}
@@ -649,7 +647,7 @@ if (resource === 'attachmentsInATransaction') {
 	// ------------------------------------------
 	if (operation === 'removeAllAttachmentsFromATransaction') {
 		const transactionId = this.getNodeParameter('id', i) as string;
-		const endpoint = `transactions/${transactionId}/attachments`;
+		const endpoint = `transactions/${encodePathSegment(transactionId)}/attachments`;
 
 		responseData = await qontoApiRequest.call(this, headers, 'DELETE', endpoint, {}, {});
 	}
@@ -662,7 +660,7 @@ if (resource === 'attachmentsInATransaction') {
 		const transactionId = this.getNodeParameter('transaction_id', i) as string;
 		const attachmentId = this.getNodeParameter('attachment_id', i) as string;
 
-		const endpoint = `transactions/${transactionId}/attachments/${attachmentId}`;
+		const endpoint = `transactions/${encodePathSegment(transactionId)}/attachments/${encodePathSegment(attachmentId)}`;
 
 		responseData = await qontoApiRequest.call(this, headers, 'DELETE', endpoint, {}, {});
 	}
@@ -746,7 +744,7 @@ if (resource === 'transactions') {
 	// -----------------------------------------
 	if (operation === 'showTransaction') {
 		const id = this.getNodeParameter('id', i) as string;
-		const endpoint = `transactions/${id}`;
+		const endpoint = `transactions/${encodePathSegment(id)}`;
 
 		responseData = await qontoApiRequest.call(
 			this,
@@ -841,7 +839,7 @@ if (resource === 'requests') {
 		const requestId   = this.getNodeParameter('id', i) as string;
 		const requestType = this.getNodeParameter('request_type', i) as string;
 
-		const endpoint = `requests/${requestType}/${requestId}/approve`;
+		const endpoint = `requests/${encodePathSegment(requestType)}/${encodePathSegment(requestId)}/approve`;
 
 		const idempotencyKey = uuid();
 		headers = {
@@ -873,7 +871,7 @@ if (resource === 'requests') {
 		const requestId   = this.getNodeParameter('id', i) as string;
 		const requestType = this.getNodeParameter('request_type', i) as string;
 
-		const endpoint = `requests/${requestType}/${requestId}/decline`;
+		const endpoint = `requests/${encodePathSegment(requestType)}/${encodePathSegment(requestId)}/decline`;
 
 		const idempotencyKey = uuid();
 		headers = {
@@ -1087,7 +1085,7 @@ if (resource === 'creditNotes') {
 	// -----------------------------------------
 	if (operation === 'getCreditNoteDetails') {
 		const creditNoteId = this.getNodeParameter('creditNoteId', i) as string;
-		const endpoint = `credit_notes/${creditNoteId}`;
+		const endpoint = `credit_notes/${encodePathSegment(creditNoteId)}`;
 
 		responseData = await qontoApiRequest.call(
 			this,
@@ -1142,7 +1140,7 @@ if (resource === 'clients') {
 	// -----------------------------------------
 	if (operation === 'getClientDetails') {
 		const clientId = this.getNodeParameter('clientId', i) as string;
-		const endpoint = `clients/${clientId}`;
+		const endpoint = `clients/${encodePathSegment(clientId)}`;
 
 		responseData = await qontoApiRequest.call(
 			this,
@@ -1294,7 +1292,7 @@ if (resource === 'statements') {
 	// -----------------------------------------
 	if (operation === 'showStatement') {
 		const statementId = this.getNodeParameter('statementId', i) as string;
-		const endpoint = `statements/${statementId}`;
+		const endpoint = `statements/${encodePathSegment(statementId)}`;
 
 		responseData = await qontoApiRequest.call(
 			this,
@@ -1354,7 +1352,7 @@ if (resource === 'insuranceContracts') {
 	// -----------------------------------------
 	if (operation === 'getInsuranceContract') {
 		const contractId = this.getNodeParameter('contractId', i) as string;
-		const endpoint = `insurance_contracts/${contractId}`;
+		const endpoint = `insurance_contracts/${encodePathSegment(contractId)}`;
 
 		responseData = await qontoApiRequest.call(
 			this,
@@ -1372,7 +1370,7 @@ if (resource === 'insuranceContracts') {
 	// -----------------------------------------
 	if (operation === 'updateInsuranceContract') {
 		const contractId = this.getNodeParameter('contractId', i) as string;
-		const endpoint = `insurance_contracts/${contractId}`;
+		const endpoint = `insurance_contracts/${encodePathSegment(contractId)}`;
 
 		const updateData: IDataObject = {
 			name:             this.getNodeParameter('contractName', i, null) as string | null,
@@ -1407,7 +1405,7 @@ if (resource === 'insuranceContracts') {
 		const contractId = this.getNodeParameter('contractId', i) as string;
 		const pdfFile = this.getNodeParameter('pdfFile', i) as string;
 
-		const endpoint = `insurance_contracts/${contractId}/upload`;
+		const endpoint = `insurance_contracts/${encodePathSegment(contractId)}/upload`;
 
 		const body: IDataObject = {
 			pdf_file: pdfFile,

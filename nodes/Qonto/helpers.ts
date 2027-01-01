@@ -8,6 +8,22 @@ import {
 	IHttpRequestOptions,
 } from 'n8n-workflow';
 
+export function isEmpty(value: IDataObject | null | undefined): boolean {
+	return !value || Object.keys(value).length === 0;
+}
+
+/**
+ * Encode a value for use as a single URL path segment, so that an ID coming from
+ * workflow data cannot redirect the request to a different Qonto endpoint.
+ */
+export function encodePathSegment(value: string): string {
+	const segment = String(value ?? '');
+	if (segment.trim() === '' || segment === '.' || segment === '..') {
+		throw new Error('A valid ID is required to call the Qonto API');
+	}
+	return encodeURIComponent(segment);
+}
+
 /**
  * Make an API request to Qonto
  *
@@ -29,7 +45,8 @@ export async function qontoApiRequest(
 	isFileUpload: boolean = false,
 ): Promise<any> {
 	const authenticationMethod = this.getNodeParameter('authentication', 0) as string;
-	const credentials = await this.getCredentials(authenticationMethod === 'logKey' ? 'qontoApi' : 'qontoOAuth2Api');
+	const credentialType = authenticationMethod === 'logKey' ? 'qontoApi' : 'qontoOAuth2Api';
+	const credentials = await this.getCredentials(credentialType);
 
 	const baseUrl =
 		credentials.environment === 'sandbox'
@@ -63,13 +80,8 @@ export async function qontoApiRequest(
 	}
 
 
-	// Handle authentication
-	if (authenticationMethod === 'logKey') {
-		options.headers!.Authorization = `${credentials.login}:${credentials.secretKey}`;
-		return await this.helpers.httpRequest!(options);
-	} else {
-		return await this.helpers.httpRequestWithAuthentication!.call(this, 'qontoOAuth2Api', options);
-	}
+	// Let n8n inject the credentials, so that the secret never becomes part of the request options here
+	return await this.helpers.httpRequestWithAuthentication.call(this, credentialType, options);
 }
 
 /**
