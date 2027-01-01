@@ -41,3 +41,11 @@ export async function getTeams(this: ILoadOptionsFunctions): Promise<INodeProper
 	const teams = await qontoRequestAll.call(this, { endpoint: 'teams' });
 	return teams.map(({ id, name }) => ({ name: name as string, value: id as string }));
 }
+
+export async function getMembers(this: ILoadOptionsFunctions): Promise<INodePropertyOptions[]> {
+	const members = await qontoRequestAll.call(this, { endpoint: 'memberships' });
+	return members.map(({ id, first_name: firstName, last_name: lastName }) => ({
+		name: [firstName, lastName].filter(Boolean).join(' ') || (id as string),
+		value: id as string,
+	}));
+}

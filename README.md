@@ -100,6 +100,7 @@ Scopes for each task:
 | Transfer money to a beneficiary, and add, change or delete beneficiaries | `payment.write` |
 | Trust beneficiaries | `beneficiary.trust` |
 | Create transfer requests | `request_transfers.write` |
+| Create card requests | `request_cards.write` |
 | Approve or decline requests | `request_review.write` |
 | Read payment links and their payments | `payment_link.read` |
 | Create and deactivate payment links. Links for invoices also need `client_invoices.read` | `payment_link.write` |
@@ -110,6 +111,8 @@ Scopes for each task:
 | Create, rename and close bank accounts | `bank_account.write` |
 | Read your own membership | `membership.read` |
 | Invite members | `membership.write` |
+| Read cards | `card.read` |
+| Order, change and block cards. Ordering also needs `organization.read` and, without an initiator, `membership.read` | `card.write` |
 | Read teams | `team.read` |
 | Create and rename teams | `team.write` |
 | Read the e-invoicing status | `einvoicing.read` |
@@ -157,6 +160,7 @@ The names below match the n8n editor. New nodes use version 3. Nodes in existing
 | Attachment | Get Many, Get, Upload, Upload to Transaction, Remove From Transaction, Remove All From Transaction |
 | Bank Account | Get Many, Get, Create ¹, Update ¹, Close ¹, Download IBAN Certificate |
 | Beneficiary | Get Many, Get, Create ¹, Update ¹, Delete ¹, Trust ¹, Untrust ¹ |
+| Card | Get Many ¹, Get ¹, Create ¹, Create Many ¹, Update Limits ¹, Update Options ¹, Update Restrictions ¹, Update Nickname ¹, Lock ¹, Unlock ¹, Report as Lost ¹, Report as Stolen ¹, Discard ¹, Get Details URL ¹, Get Appearances ¹ |
 | Cash Flow Category | Get Many, Create, Create Subcategory, Update, Delete, Assign to Transactions, Remove From Transactions |
 | Cash Flow Scenario | Get Many, Create, Update, Delete |
 | Cash Flow Target | Get Many, Create or Update, Delete |
@@ -172,7 +176,7 @@ The names below match the n8n editor. New nodes use version 3. Nodes in existing
 | Payment Reminder | Get Many, Get, Create, Update, Delete |
 | Product | Get Many, Get, Create, Delete |
 | Quote | Get Many, Get, Create, Update, Delete, Send by Email |
-| Request | Get Many, Create Transfer Request ¹, Approve ¹, Decline ¹ |
+| Request | Get Many, Create Transfer Request ¹, Create Virtual Card Request ¹, Create Flash Card Request ¹, Approve ¹, Decline ¹ |
 | SEPA Transfer | Get Many, Get, Create ¹, Cancel ¹, Download Proof ¹, Verify Payee ¹ |
 | Statement | Get Many, Get |
 | Supplier | Get Many, Get, Create, Update |
@@ -201,6 +205,14 @@ The names below match the n8n editor. New nodes use version 3. Nodes in existing
 
 - **Payment links:** An owner or admin activates them in the Qonto app under **Business Account > Payment Links**. **Get Activation Status** shows whether this is done. Use the event **Payment Link Changed** of the [webhook trigger](#webhook-trigger) to react to a payment.
 - **Payment reminders:** Qonto sends them by email for all unpaid invoices of a client. They need the Invoice Automation add-on of Qonto. Each client has one set of reminders, so **Create** stops if there already is one.
+
+#### Cards
+
+- **Ordering:** **Create** orders a virtual, flash, advertising or physical card. Depending on your plan, this may cost money. Qonto may ask for an approval in the Qonto app, and the node waits for it. **Create Many** orders the same card for up to 50 members with one approval, but has no protection against a second run.
+- **Limits:** Amounts are in whole euros. **Update Limits** always needs an approval in the Qonto app.
+- **Blocking:** **Lock** can be undone. **Report as Lost**, **Report as Stolen** and **Discard** are permanent.
+- **Get Details URL:** The address leads to the number of the card. Do not store it or send it to others.
+- **Beta:** Qonto marks these endpoints as beta, so they may change.
 
 The automated tests compare each request with the Qonto documentation. They use a mocked API, not a real Qonto account.
 
@@ -299,7 +311,7 @@ Every transfer operation has an **Idempotency Key** field. If Qonto receives the
 ## Known limitations
 
 - **Tests:** The automated tests use a mocked API that follows the Qonto documentation. Version 3, both triggers and OAuth2 have not been used with a real Qonto account yet.
-- **Not available:** Cards, insurance contracts, bulk, recurring and international transfers, terminals and direct debits. Use the n8n **HTTP Request** node with the Qonto credential for these.
+- **Not available:** Insurance contracts, bulk, recurring and international transfers, terminals and direct debits. Use the n8n **HTTP Request** node with the Qonto credential for these.
 - **Sandbox:** The Qonto sandbox requires a staging token from the Developer Portal, which you enter in the credential. The node sends it with every request. Connecting an OAuth2 credential to the sandbox probably still fails, because n8n cannot add this token when it requests the access token. This was not tested.
 
 ## Development
@@ -349,7 +361,7 @@ Please report bugs in the [issue tracker](https://github.com/DtNeo/n8n-qonto-nod
 
 ### Unreleased
 
-- Version 3 of the node, with transactions, attachments, bank accounts, statements, labels, members, requests, suppliers, supplier invoices, clients, products, client invoices, credit notes, quotes, invoicing settings, cash flow planning, teams, payment links, payment reminders, the organization, beneficiaries, and internal and SEPA transfers. SEPA transfers check the name of the payee and wait for the approval in the Qonto app. Existing workflows stay on version 2.
+- Version 3 of the node, with transactions, attachments, bank accounts, statements, labels, members, requests, suppliers, supplier invoices, clients, products, client invoices, credit notes, quotes, invoicing settings, cash flow planning, teams, payment links, payment reminders, cards, the organization, beneficiaries, and internal and SEPA transfers. SEPA transfers check the name of the payee and wait for the approval in the Qonto app. Existing workflows stay on version 2.
 - Qonto Polling Trigger, which starts a workflow for new or changed transactions, supplier invoices and client invoices, and for new attachments, requests and statements.
 - Qonto Trigger, which receives events from Qonto as webhooks and checks their signature. Needs OAuth2.
 - OAuth2: a default for the scopes, which keeps the connection alive after one hour, corrected sandbox addresses, the staging token for the sandbox and a guide. Connected credentials keep their scopes. Add `offline_access` and connect again if yours ends after one hour.

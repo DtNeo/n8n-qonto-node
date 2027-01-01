@@ -19,7 +19,10 @@ interface IdOperation extends Texts {
 	idField: INodeProperties;
 	method?: IHttpRequestMethods;
 	endpoint: (id: string) => string;
-	/** Name of the entry in the response. Without it, the output only confirms the action. */
+	/**
+	 * Name of the entry in the response. An empty text returns the whole response. Without a key, the
+	 * output only confirms the action.
+	 */
 	key?: string;
 }
 
@@ -35,7 +38,7 @@ export function idOperation({ idField, method = 'GET', endpoint, key, ...texts }
 				endpoint: endpoint(encodePathSegment(id)),
 				itemIndex,
 			});
-			if (key) return response[key];
+			if (key !== undefined) return key ? response[key] : response;
 			return method === 'DELETE' ? { deleted: true, id } : { success: true, id };
 		},
 	};

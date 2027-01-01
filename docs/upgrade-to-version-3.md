@@ -32,6 +32,7 @@ Do not run both nodes to compare an operation that changes something. For transf
 | Attachment: Upload Attachment, Show Attachment | Attachment: Upload, Get |
 | Attachments in a Transaction: Upload, List, Remove an Attachment, Remove All Attachments | Attachment: Upload to Transaction, Get Many, Remove From Transaction, Remove All From Transaction |
 | Beneficiary: List, Show, Untrust a List | Beneficiary: Get Many, Get, Untrust |
+| Card: List Cards, Create a New Virtual Card, Retrieve Card Data View URL | Card: Get Many, Create, Get Details URL |
 | Client: Get a List, Get Details, Create | Client: Get Many, Get, Create |
 | Client Invoice: List, Show, Create | Client Invoice: Get Many, Get, Create |
 | Credit Note: Get a List, Get Details | Credit Note: Get Many, Get |
@@ -45,7 +46,7 @@ Do not run both nodes to compare an operation that changes something. For transf
 | Supplier Invoice: Get a List, Create with Attachments | Supplier Invoice: Get Many, Upload |
 | Team: List, Create | Team: Get Many, Create |
 | Transaction: List, Retrieve | Transaction: Get Many, Get |
-| Card, Insurance Contract | Not available. Use the **HTTP Request** node |
+| Insurance Contract | Not available. Use the **HTTP Request** node |
 
 Workflows that regularly ask for new transactions or invoices can use one of the [triggers](../README.md#polling-trigger) instead of a schedule.
 
