@@ -353,6 +353,7 @@ npm test
 | `npm run lintfix` | Fix code style problems where possible |
 | `npm test` | Build the node and test all operations against a mocked Qonto API, without credentials |
 | `npm run check:package` | Check that the packed package can be loaded |
+| `npm run check:release` | Check that the version can be released, and print its release notes |
 
 | Path | Content |
 | --- | --- |
@@ -364,7 +365,7 @@ npm test
 | `nodes/Qonto/shared/` | API requests, pagination, date handling and idempotency keys |
 | `credentials/` | API key and OAuth2 credentials |
 | `examples/` | Example workflows, which the tests check |
-| `docs/` | Guide for the upgrade from version 2 |
+| `docs/` | Guides for the upgrade from version 2 and for [releases](docs/releasing.md) |
 | `test/` | Automated tests for each version, the trigger and the credentials |
 
 ### Contributing
@@ -375,34 +376,14 @@ Contributions are welcome. To add an operation to version 3:
 2. Add a file for the operation in `nodes/Qonto/v3/resources/<resource>/` and list it in the `index.ts` next to it. The editor fields and the request belong in the same file.
 3. Describe the documented request and response in `test/v3/operations.test.js`. A test fails if an operation is missing there.
 4. Add the operation to the table under [Version 3](#version-3). A test compares the lists of operations and events in this file with the code. Then run `npm run lint`, `npm test` and `npm run check:package`.
-5. Open a pull request against `develop`.
+5. Describe the change under **Unreleased** in [CHANGELOG.md](CHANGELOG.md).
+6. Open a pull request against `develop`.
 
 Please report bugs in the [issue tracker](https://github.com/DtNeo/n8n-qonto-node/issues). Never include API keys, IBANs or other account data. This project follows a [Code of Conduct](CODE_OF_CONDUCT.md).
 
 ## Changelog
 
-### Unreleased
-
-- Version 3 of the node, with transactions, attachments, bank accounts, statements, labels, members, requests, suppliers, supplier invoices, clients, products, client invoices, credit notes, quotes, recurring invoices, invoicing settings, cash flow planning, teams, payment links, payment reminders, cards, insurance contracts, the organization, beneficiaries, and internal, SEPA, recurring and bulk transfers. Transfers to others check the name of the payee and wait for the approval in the Qonto app. Existing workflows stay on version 2.
-- Qonto Polling Trigger, which starts a workflow for new or changed transactions, supplier invoices and client invoices, and for new attachments, requests and statements.
-- Qonto Trigger, which receives events from Qonto as webhooks and checks their signature. Needs OAuth2.
-- OAuth2: a default for the scopes, which keeps the connection alive after one hour, corrected sandbox addresses, the staging token for the sandbox and a guide. Connected credentials keep their scopes. Add `offline_access` and connect again if yours ends after one hour.
-- The API key credential is tested when you save it.
-- Long lists are read page by page without repeated entries or endless requests.
-- All transfer operations use the idempotency key you enter. Before, two of them replaced it with a random key.
-- In version 3, a transfer without a key is not made twice if n8n repeats the node because of **Retry On Fail**.
-- Items that share an idempotency key cause an error, and no transfer is made for them.
-- Filters no longer carry over from one item to the next.
-- Date filters with a time zone are converted to UTC.
-- n8n adds the credentials to each request, and IDs are encoded before they become part of a URL.
-- Node.js 24 is now the lowest supported version, as in n8n itself.
-- Development packages are updated. Tests and security checks run on GitHub.
-
-### 0.2.0
-
-- List transactions by bank account ID as well as by IBAN.
-- Upload files directly to a transaction.
-- Corrected several parameter names and updated dependencies.
+See [CHANGELOG.md](CHANGELOG.md). New versions are also listed under [Releases](https://github.com/DtNeo/n8n-qonto-node/releases).
 
 ## Resources
 
