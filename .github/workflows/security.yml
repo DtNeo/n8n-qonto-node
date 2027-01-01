@@ -3,7 +3,7 @@ name: Security
 on:
   pull_request:
   push:
-    branches: [develop, master]
+    branches: [develop, main, master]
   workflow_call:
   schedule:
     - cron: '0 5 * * 1'
