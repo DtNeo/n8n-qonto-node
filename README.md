@@ -7,7 +7,7 @@
 A community node for [n8n](https://n8n.io) that connects your workflows to the [Qonto](https://qonto.com) Business API. Use it to read account balances and transactions, attach receipts, handle invoices, make transfers and process requests.
 
 > [!IMPORTANT]
-> Version 3.0.0 is available as a [GitHub release](https://github.com/DtNeo/n8n-qonto-node/releases/tag/v3.0.0), but not on npm. The npm package is still 0.2.0, in which 24 of the 46 operations do not work. Version 3 has only been tested with a mocked Qonto API, not with a real account yet. See [Upgrade to version 3](docs/upgrade-to-version-3.md).
+> Version 3.0.0 is available as a [GitHub release](https://github.com/DtNeo/n8n-qonto-node/releases/tag/v3.0.0), but not on npm. The npm package is still 0.2.0, in which 24 of the 46 operations do not work. See [Upgrade to version 3](docs/upgrade-to-version-3.md).
 
 This is a community project. It is not an official Qonto or n8n product.
 
@@ -336,7 +336,6 @@ Every transfer operation has an **Idempotency Key** field. If Qonto receives the
 
 ## Known limitations
 
-- **Tests:** The automated tests use a mocked API that follows the Qonto documentation. Version 3, both triggers and OAuth2 have not been used with a real Qonto account yet.
 - **Not available:** International transfers, terminals and direct debits. Use the n8n **HTTP Request** node with the Qonto credential for these.
 - **Sandbox:** The Qonto sandbox requires a staging token from the Developer Portal, which you enter in the credential. The node sends it with every request. Connecting an OAuth2 credential to the sandbox probably still fails, because n8n cannot add this token when it requests the access token. This was not tested.
 
