@@ -39,7 +39,8 @@
       "dist/credentials/QontoOAuth2Api.credentials.js"
     ],
     "nodes": [
-      "dist/nodes/Qonto/Qonto.node.js"
+      "dist/nodes/Qonto/Qonto.node.js",
+      "dist/nodes/Qonto/QontoPollingTrigger.node.js"
     ]
   },
   "devDependencies": {
