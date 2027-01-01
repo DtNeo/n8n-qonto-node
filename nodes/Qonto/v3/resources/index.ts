@@ -13,8 +13,10 @@ import { invoicingSettings } from './invoicingSettings';
 import { label } from './label';
 import { membership } from './membership';
 import { organization } from './organization';
+import { paymentLink } from './paymentLink';
 import { product } from './product';
 import { quote } from './quote';
+import { reminder } from './reminder';
 import { request } from './request';
 import { statement } from './statement';
 import { supplier } from './supplier';
@@ -39,6 +41,8 @@ export const resources: Resource[] = [
 	label,
 	membership,
 	organization,
+	paymentLink,
+	reminder,
 	product,
 	quote,
 	request,

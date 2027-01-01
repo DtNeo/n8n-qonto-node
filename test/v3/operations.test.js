@@ -667,10 +667,78 @@ const OPERATIONS = {
 		body: { name: 'test-name' },
 		response: { team: { id: '1' } },
 	},
+	'paymentLink/getAll': {
+		parameters: { filters: { statuses: ['open'] } },
+		request: 'GET payment_links',
+		query: { ...page, status: ['open'], sort_by: 'expiration_date:desc' },
+		response: list('payment_links'),
+	},
+	'paymentLink/get': { request: 'GET payment_links/test-paymentLinkId', response: { id: '1' } },
+	'paymentLink/createForItems': {
+		parameters: {
+			items: {
+				item: [{ title: 'Ticket', type: 'good', description: '', quantity: 2, unitPrice: 9.5, vatRate: 7 }],
+			},
+		},
+		request: 'POST payment_links',
+		body: {
+			payment_link: {
+				items: [
+					{
+						title: 'Ticket',
+						type: 'good',
+						quantity: 2,
+						unit_price: { value: '9.5', currency: 'EUR' },
+						vat_rate: '0.07',
+					},
+				],
+				reusable: false,
+				potential_payment_methods: ['credit_card'],
+			},
+		},
+		response: { payment_link: { id: '1' } },
+	},
+	'paymentLink/deactivate': {
+		request: 'PATCH payment_links/test-paymentLinkId/deactivate',
+		response: { id: '1' },
+	},
+	'paymentLink/getPayments': {
+		request: 'GET payment_links/test-paymentLinkId/payments',
+		query: { ...page, sort_by: 'creation_date:desc' },
+		response: list('payments'),
+	},
+	'paymentLink/getMethods': {
+		request: 'GET payment_links/payment_methods',
+		response: { payment_link_payment_methods: [{ id: '1' }] },
+	},
+	'paymentLink/getStatus': {
+		request: 'GET payment_links/organizations/me',
+		response: { status: 'onboarded' },
+		output: { status: 'onboarded' },
+	},
+	'reminder/getAll': {
+		parameters: { filters: { clientIds: 'a, b' } },
+		request: 'GET reminders',
+		query: { ...page, filter: { client_id: 'a,b' } },
+		response: list('reminders'),
+	},
+	'reminder/get': { request: 'GET reminders/test-reminderId', response: { reminder: { id: '1' } } },
+	'reminder/delete': {
+		request: 'DELETE reminders/test-reminderId',
+		response: '',
+		output: { deleted: true, id: 'test-reminderId' },
+	},
 };
 
 /** Operations with several requests, which have their own test files. */
-const TESTED_ELSEWHERE = ['client/update', 'supplier/update', 'transfer/create'];
+const TESTED_ELSEWHERE = [
+	'client/update',
+	'paymentLink/createForInvoice',
+	'reminder/create',
+	'reminder/update',
+	'supplier/update',
+	'transfer/create',
+];
 
 test('every operation in the editor is covered by this file', () => {
 	const offered = listOperations().map(({ resource, operation }) => `${resource}/${operation}`);
