@@ -1,5 +1,6 @@
 import { encodePathSegment, qontoRequest } from '../../../shared';
 import { bankAccountField, withoutEmpty } from '../../fields';
+import { outputFileField, toFileItem } from '../../files';
 import { Operation } from '../../types';
 
 export const downloadIbanCertificate: Operation = {
@@ -25,14 +26,7 @@ export const downloadIbanCertificate: Operation = {
 			],
 			default: '',
 		},
-		{
-			displayName: 'Put Output File in Field',
-			name: 'outputPropertyName',
-			type: 'string',
-			required: true,
-			default: 'data',
-			hint: 'The name of the output field to put the file in',
-		},
+		outputFileField,
 	],
 	async execute(itemIndex) {
 		const id = this.getNodeParameter('bankAccountId', itemIndex) as string;
@@ -42,16 +36,9 @@ export const downloadIbanCertificate: Operation = {
 			asFile: true,
 			itemIndex,
 		});
-		const property = this.getNodeParameter('outputPropertyName', itemIndex) as string;
-		return {
-			json: { bank_account_id: id },
-			binary: {
-				[property]: await this.helpers.prepareBinaryData(
-					Buffer.from(content as ArrayBuffer),
-					'iban-certificate.pdf',
-					'application/pdf',
-				),
-			},
-		};
+		return await toFileItem.call(this, itemIndex, { bank_account_id: id }, content, {
+			name: 'iban-certificate.pdf',
+			mimeType: 'application/pdf',
+		});
 	},
 };

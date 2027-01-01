@@ -48,6 +48,9 @@ function createWorkflow(parameters, transactions = []) {
 					if (path === 'supplier_invoices') {
 						return { supplier_invoices: qonto.invoices, meta: { current_page: 1, total_pages: 1 } };
 					}
+					if (path in (qonto.lists ?? {})) {
+						return { [path]: qonto.lists[path], meta: { current_page: 1, total_pages: 1 } };
+					}
 					const found = qonto.transactions.filter(
 						({ updated_at, status }) =>
 							qs.status.includes(status) &&
@@ -206,6 +209,71 @@ test('supplier invoices are reported when they arrive and when they change', asy
 	created.wait(5);
 	assert.equal(await created.poll(), null);
 	assert.deepEqual(ids(await updated.poll()), ['invoice']);
+});
+
+test('client invoices are reported when they are created and when they change', async () => {
+	const created = createWorkflow({ event: 'clientInvoiceCreated' });
+	const updated = createWorkflow({ event: 'clientInvoiceUpdated', includeImported: true });
+	await created.poll();
+	await updated.poll();
+
+	const invoice = { id: 'invoice', created_at: at(2), updated_at: at(2) };
+	created.qonto.lists = updated.qonto.lists = { client_invoices: [invoice] };
+	created.wait(5);
+	assert.deepEqual(ids(await created.poll()), ['invoice']);
+	assert.deepEqual(ids(await updated.poll()), ['invoice']);
+	const { filter, exclude_imported, sort_by } = updated.requests.at(-1).qs;
+	assert.deepEqual(filter, { updated_at_from: at(-5) });
+	assert.equal(exclude_imported, false);
+	assert.equal(sort_by, 'created_at:asc');
+
+	invoice.updated_at = at(7);
+	created.wait(5);
+	assert.equal(await created.poll(), null);
+	assert.deepEqual(ids(await updated.poll()), ['invoice']);
+});
+
+test('a new request is reported once', async () => {
+	const { poll, qonto, requests, wait } = createWorkflow({
+		event: 'requestCreated',
+		requestTypes: ['transfer'],
+	});
+	await poll();
+	qonto.lists = { requests: [{ id: 'request', created_at: at(2) }] };
+	wait(5);
+	assert.deepEqual(ids(await poll()), ['request']);
+	assert.equal(requests.at(-1).qs.created_at_from, at(-5));
+	assert.deepEqual(requests.at(-1).qs.request_type, ['transfer']);
+	wait(5);
+	assert.equal(await poll(), null);
+});
+
+test('only statements that did not exist on activation are reported', async () => {
+	const { poll, qonto, wait } = createWorkflow({ event: 'statementCreated' });
+	qonto.lists = { statements: [{ id: 'november', period: '11-2026' }] };
+	assert.equal(await poll(), null);
+	wait(5);
+	assert.equal(await poll(), null);
+
+	qonto.lists.statements.unshift({ id: 'december', period: '12-2026' });
+	wait(5);
+	assert.deepEqual(ids(await poll()), ['december']);
+
+	// Both stay listed for much longer than the trigger remembers other entries
+	for (let month = 0; month < 30; month++) {
+		wait(30 * 24 * 60);
+		assert.equal(await poll(), null);
+	}
+});
+
+test('a failed activation does not report old statements later', async () => {
+	const { poll, qonto, wait } = createWorkflow({ event: 'statementCreated' });
+	qonto.lists = { statements: [{ id: 'november' }] };
+	qonto.error = new Error('Qonto is not available');
+	await assert.rejects(poll(), /not available/);
+	qonto.error = undefined;
+	wait(5);
+	assert.equal(await poll(), null);
 });
 
 test('all active accounts are used if none is selected', async () => {

@@ -1,10 +1,15 @@
 import { Resource } from '../types';
 import { attachment } from './attachment';
 import { bankAccount } from './bankAccount';
+import { client } from './client';
+import { clientInvoice } from './clientInvoice';
+import { creditNote } from './creditNote';
 import { internalTransfer } from './internalTransfer';
 import { label } from './label';
 import { membership } from './membership';
 import { organization } from './organization';
+import { product } from './product';
+import { quote } from './quote';
 import { request } from './request';
 import { statement } from './statement';
 import { supplier } from './supplier';
@@ -15,10 +20,15 @@ import { transaction } from './transaction';
 export const resources: Resource[] = [
 	attachment,
 	bankAccount,
+	client,
+	clientInvoice,
+	creditNote,
 	internalTransfer,
 	label,
 	membership,
 	organization,
+	product,
+	quote,
 	request,
 	statement,
 	supplier,
