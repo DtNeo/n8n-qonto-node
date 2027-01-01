@@ -268,7 +268,7 @@ Transfers above 30,000 euros need an attachment. Use **Internal Transfer** betwe
 Every transfer operation has an **Idempotency Key** field. If Qonto receives the same key again, it returns the first response instead of making a second transfer.
 
 - **Use a stable, unique key for each transfer**, for example an invoice ID from your data: `{{ $json.invoiceId }}`. A retry then reuses the same key.
-- **An empty field creates a new random key on every run.** This gives no protection if you run the workflow again.
+- **An empty field only protects against the n8n setting Retry On Fail.** In version 3, n8n then repeats the same key. In version 2, every attempt has a new random key. Neither protects you if you run the workflow again.
 - **Keys expire after 30 minutes.** A later run with the same key makes a new transfer. For longer protection, record completed transfers in your workflow and check that record first.
 - **Do not share a key between items.** If several items in one run have the same key, the node makes no transfer for them and reports an error.
 
@@ -332,6 +332,7 @@ Please report bugs in the [issue tracker](https://github.com/DtNeo/n8n-qonto-nod
 - The API key credential is tested when you save it.
 - Long lists are read page by page without repeated entries or endless requests.
 - All transfer operations use the idempotency key you enter. Before, two of them replaced it with a random key.
+- In version 3, a transfer without a key is not made twice if n8n repeats the node because of **Retry On Fail**.
 - Items that share an idempotency key cause an error, and no transfer is made for them.
 - Filters no longer carry over from one item to the next.
 - Date filters with a time zone are converted to UTC.

@@ -6,6 +6,7 @@ import {
 	IHttpRequestOptions,
 	ILoadOptionsFunctions,
 	IPollFunctions,
+	jsonParse,
 	JsonObject,
 	NodeApiError,
 	NodeOperationError,
@@ -59,8 +60,12 @@ const APPROVAL_INTERVAL = 2000;
 const getStatus = (error: any): number =>
 	Number(error?.httpCode ?? error?.response?.status ?? error?.cause?.response?.status);
 
-const getResponse = (error: any): any =>
-	error?.context?.data ?? error?.response?.data ?? error?.cause?.response?.data;
+function getResponse(error: any): any {
+	const data = error?.context?.data ?? error?.response?.data ?? error?.cause?.response?.data;
+	if (!Buffer.isBuffer(data) && !(data instanceof ArrayBuffer)) return data;
+	// The error of a request for a file is not parsed yet
+	return jsonParse(Buffer.from(data as ArrayBuffer).toString(), { fallbackValue: undefined });
+}
 
 /** The documentation of Qonto does not show where the token is, so look at the likely places. */
 function getSessionToken(response: any): string | undefined {

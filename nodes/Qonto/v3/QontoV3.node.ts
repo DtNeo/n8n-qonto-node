@@ -75,7 +75,7 @@ export class QontoV3 implements INodeType {
 		}
 
 		const state: ExecutionState = {
-			idempotencyKeys: new IdempotencyKeys(this, items.length, 'idempotencyKey'),
+			idempotencyKeys: new IdempotencyKeys(this, items.length, 'idempotencyKey', true),
 		};
 		const output: INodeExecutionData[] = [];
 

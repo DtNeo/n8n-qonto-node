@@ -38,13 +38,17 @@ const wrapError = (status, errors) =>
 	});
 
 /** Run the node with mocked HTTP. Returns the requests it sent and its output items. */
-async function runNode(itemParameters, { respond = () => ({}), continueOnFail = false, credentials } = {}) {
+async function runNode(itemParameters, { respond = () => ({}), continueOnFail = false, credentials, executionId = '1', runIndex = 0 } = {}) {
 	const parameters = [itemParameters].flat().map(buildParameters);
 	const requests = [];
 	const downloads = [];
 	const context = {
 		getInputData: () => parameters.map(() => ({ json: {} })),
-		getNode: () => ({ name: 'Qonto', type: 'qonto', typeVersion: 3, parameters: {} }),
+		getNode: () => ({ id: 'node', name: 'Qonto', type: 'qonto', typeVersion: 3, parameters: {} }),
+		getExecutionId: () => executionId,
+		getInstanceId: () => 'instance',
+		getWorkflow: () => ({ id: 'workflow' }),
+		getWorkflowDataProxy: () => ({ $runIndex: runIndex }),
 		getTimezone: () => 'Europe/Berlin',
 		continueOnFail: () => continueOnFail,
 		getNodeParameter: (name, index, ...fallback) => {
