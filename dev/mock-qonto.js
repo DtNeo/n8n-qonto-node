@@ -99,10 +99,22 @@ function readQuery(searchParams) {
 	return query;
 }
 
+/** Qonto compares the period of a statement, MM-YYYY, only if both limits are set. */
+function matchesPeriod({ period }, { period_from: [from] = [], period_to: [to] = [] }) {
+	for (const [name, value] of Object.entries({ period_from: from, period_to: to })) {
+		if (value && !/^(0[1-9]|1[0-2])-\d{4}$/.test(value)) {
+			throw new MockError(422, 'invalid_format', `${name} is in invalid format`);
+		}
+	}
+	const toKey = (month) => month.split('-').reverse().join('-');
+	return !from || !to || (toKey(period) >= toKey(from) && toKey(period) <= toKey(to));
+}
+
 /** Apply each criterion whose name is a field of the entry. Others have no effect. */
 function matches(entry, query) {
 	return Object.entries(query).every(([name, values]) => {
 		const [, field, bound] = /^(\w+)_(from|to)$/.exec(name) ?? [];
+		if (field === 'period' && field in entry) return matchesPeriod(entry, query);
 		if (field && field in entry) {
 			if (!entry[field]) return false;
 			const difference = Date.parse(entry[field]) - Date.parse(values[0]);
