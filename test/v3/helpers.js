@@ -1,6 +1,7 @@
 const { Qonto } = require('../../dist/nodes/Qonto/Qonto.node.js');
 
-const node = new Qonto().getNodeType(3);
+const nodes = { 3: new Qonto().getNodeType(3), 3.1: new Qonto().getNodeType(3.1) };
+const node = nodes[3.1];
 const { properties } = node.description;
 
 const isVisible = (property, values) =>
@@ -19,7 +20,7 @@ function listOperations() {
 }
 
 /** Parameters as n8n would provide them, with "test-<name>" for required fields without a default. */
-function buildParameters({ resource, operation, ...overrides }) {
+function buildParameters({ resource, operation, ...overrides }, { properties } = node.description) {
 	const values = { authentication: 'logKey', resource, operation, ...overrides };
 	for (let added = true; added; ) {
 		added = false;
@@ -37,14 +38,14 @@ const wrapError = (status, errors) =>
 		response: { status, data: { errors, trace_id: 'trace-1' } },
 	});
 
-/** Run the node with mocked HTTP. Returns the requests it sent and its output items. */
-async function runNode(itemParameters, { respond = () => ({}), continueOnFail = false, credentials, executionId = '1', runIndex = 0 } = {}) {
-	const parameters = [itemParameters].flat().map(buildParameters);
+/** Run the node with mocked HTTP. Tests of version 3 show that saved nodes keep their behavior. Returns the requests it sent and its output items. */
+async function runNode(itemParameters, { respond = () => ({}), continueOnFail = false, credentials, executionId = '1', runIndex = 0, version = 3 } = {}) {
+	const parameters = [itemParameters].flat().map((values) => buildParameters(values, nodes[version].description));
 	const requests = [];
 	const downloads = [];
 	const context = {
 		getInputData: () => parameters.map(() => ({ json: {} })),
-		getNode: () => ({ id: 'node', name: 'Qonto', type: 'qonto', typeVersion: 3, parameters: {} }),
+		getNode: () => ({ id: 'node', name: 'Qonto', type: 'qonto', typeVersion: version, parameters: {} }),
 		getExecutionId: () => executionId,
 		getInstanceId: () => 'instance',
 		getWorkflow: () => ({ id: 'workflow' }),
@@ -73,8 +74,8 @@ async function runNode(itemParameters, { respond = () => ({}), continueOnFail = 
 		},
 	};
 
-	const [output] = await node.execute.call(context);
+	const [output] = await nodes[version].execute.call(context);
 	return { requests, downloads, output };
 }
 
-module.exports = { listOperations, node, runNode, wrapError };
+module.exports = { listOperations, node, nodes, runNode, wrapError };
