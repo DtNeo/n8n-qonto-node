@@ -143,6 +143,14 @@ test('the mock shows each kind of transfer to the check for earlier ones', async
 	const transfers = {
 		transfer: { bankAccountId, ...payee, amount: '1', reference: 'A' },
 		recurringTransfer: { bankAccountId, ...payee, amount: '2', reference: 'B', firstDate: '2099-01-01', ends: 'never' },
+		internationalTransfer: {
+			bankAccountId,
+			internationalBeneficiaryId: '00000021-0000-4000-8000-000000000001',
+			targetAccountId: '123456',
+			currency: 'USD',
+			amount: '4',
+			reference: 'I',
+		},
 		internalTransfer: { debitIban: accounts[0].iban, creditIban: accounts[1].iban, amount: '3', reference: 'C' },
 	};
 	const create = async (resource, parameters) =>

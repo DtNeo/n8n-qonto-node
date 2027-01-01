@@ -48,19 +48,20 @@ export function idOperation({ idField, method = 'GET', endpoint, key, ...texts }
 
 interface ListOperation extends Omit<Texts, 'name' | 'value'> {
 	endpoint: string;
+	query?: IDataObject;
 	/** Name of the list in the response. */
 	key: string;
 }
 
 /** A list that Qonto always returns completely, without pages. */
-export function shortListOperation({ endpoint, key, ...texts }: ListOperation): Operation {
+export function shortListOperation({ endpoint, query, key, ...texts }: ListOperation): Operation {
 	return {
 		name: 'Get Many',
 		value: 'getAll',
 		...texts,
 		fields: returnAllFields,
 		async execute(itemIndex) {
-			const response = await qontoRequest.call(this, { endpoint, itemIndex });
+			const response = await qontoRequest.call(this, { endpoint, query, itemIndex });
 			return (response[key] as IDataObject[]).slice(0, getLimit.call(this, itemIndex));
 		},
 	};

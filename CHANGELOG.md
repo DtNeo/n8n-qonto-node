@@ -10,6 +10,7 @@ Existing workflows keep their behavior. New nodes use version 3.1 of the node.
 - **Lists with a search** for clients, suppliers, beneficiaries, client invoices and supplier invoices, instead of copying IDs. You can still enter an ID. Existing nodes keep their text fields.
 - **Use by AI agents:** The node is available as a tool. Agents cannot use operations that move money or give access to it, such as transfers, approvals and cards. See [Use by AI agents](https://github.com/DtNeo/n8n-qonto-node/blob/develop/README.md#use-by-ai-agents).
 - **Simplify:** An option of the **Get** and **Get Many** operations of twelve resources that returns only the most important fields. It is off by default.
+- **International transfers** with quotes, beneficiaries and the data that each country requires. They need OAuth2 with the scope `international_transfer.write`. Qonto marks these endpoints as beta.
 
 ## 3.0.1 - 2027-01-01
 

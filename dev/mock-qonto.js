@@ -21,6 +21,8 @@ const ENTRY_KEYS = {
 	client_invoices: 'client_invoice',
 	clients: 'client',
 	credit_notes: 'credit_note',
+	'international/beneficiaries': 'beneficiary',
+	'international/transfers': 'transfer',
 	internal_transfers: 'internal_transfer',
 	labels: 'label',
 	products: 'product',
@@ -251,6 +253,60 @@ function createMock() {
 		return create('internal_transfers', { ...fields, amount_cents: Math.round(Number(fields.amount) * 100) });
 	}
 
+	/** An invented exchange rate and fee. */
+	function createQuote({ source_currency: from, target_currency: to, source_amount: source, target_amount: target }) {
+		const rate = from === to ? 1 : 1.1;
+		const format = (value, currency) => ({ value: Number(value).toFixed(2), currency });
+		return {
+			id: randomUUID(),
+			status: 'PENDING',
+			created_at: new Date().toISOString(),
+			expired_at: new Date(Date.now() + 30 * 60 * 1000).toISOString(),
+			source_amount: format(source ?? target / rate, from),
+			target_amount: format(target ?? source * rate, to),
+			rate,
+			fees: { total_amount: format(5, from) },
+		};
+	}
+
+	const toRequirements = (type, key, name) => ({
+		requirements: [
+			{
+				type,
+				fields: [
+					{ name, group: [{ key, name, type: 'text', required: true, refresh_requirements_on_change: false }] },
+				],
+			},
+		],
+	});
+
+	function createInternationalBeneficiary({ payload }) {
+		const { details = {}, ...fields } = payload;
+		const beneficiary = create('international/beneficiaries', {
+			name: details.accountHolderName ?? 'New beneficiary',
+			country: details.address?.country ?? 'US',
+			currency: fields.currency,
+			payment_type: fields.type,
+			account_identifier: String(details.accountNumber ?? '123456789'),
+			legal_type: fields.legal_type,
+			owned_by_customer: fields.owned_by_customer,
+		});
+		return { beneficiary, target_account_id: 123456 };
+	}
+
+	function createInternationalTransfer({ details, source_amount: source, ...fields }) {
+		const transfer = create('international/transfers', {
+			...fields,
+			source_amount: source,
+			amount: Number(source.value),
+			amount_currency: source.currency,
+			reference: details.reference,
+			status: 'processing',
+		});
+		// Qonto uses another name for the status in the first answer
+		return { transfer: { ...transfer, status: 'TRANSACTION_STATUS_PROCESSING' } };
+	}
+
 	/** Requests that do not follow the common pattern. */
 	const special = {
 		'GET organization': () => ({ organization: data.organization }),
@@ -292,6 +348,22 @@ function createMock() {
 			],
 			errors: [],
 		}),
+		'GET international/eligibility': () => ({ status: 'STATUS_ELIGIBLE' }),
+		'GET international/currencies': () => ({
+			currencies: ['US', 'GB', 'CH'].map((country, index) => ({
+				currency_code: ['USD', 'GBP', 'CHF'][index],
+				country_code: country,
+			})),
+		}),
+		'POST international/quotes': ({ body }) => ({ quote: createQuote(body) }),
+		'POST international/beneficiaries/requirements': () => toRequirements('aba', 'accountNumber', 'Account number'),
+		'POST international/transfers/requirements': () => toRequirements('transfer', 'reference', 'Reference'),
+		'POST international/beneficiaries': ({ body }) => createInternationalBeneficiary(body),
+		'PUT international/beneficiaries/:id': ({ id }) => ({
+			beneficiary: find('international/beneficiaries', id),
+			target_account_id: 123456,
+		}),
+		'POST international/transfers': ({ body }) => createInternationalTransfer(body),
 		'POST internal_transfers': ({ body }) => ({
 			internal_transfer: createInternalTransfer(body.internal_transfer),
 		}),
@@ -334,7 +406,7 @@ function createMock() {
 
 	function answer({ method, path, query, body }) {
 		const segments = path.split('/').map(decodeURIComponent);
-		const collection = segments[0] === 'sepa' ? segments.splice(0, 2).join('/') : segments.shift();
+		const collection = ['sepa', 'international'].includes(segments[0]) ? segments.splice(0, 2).join('/') : segments.shift();
 		const [id, action, child] = segments;
 
 		const pattern = [collection, id && ':id', action, child && ':child'].filter(Boolean).join('/');
