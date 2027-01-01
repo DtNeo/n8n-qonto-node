@@ -57,6 +57,28 @@ With an OAuth2 connection you can do more:
 create transfers, upload attachments, manage beneficiaries, and even approve or decline requests.
 
 
+## Development
+
+* `npm ci --ignore-scripts` installs the development tools.
+* `npm run lint` checks the code style.
+* `npm test` builds the node and runs all operations against a mocked Qonto API. No credentials are needed.
+* `npm run check:package` checks that the packed package can be loaded by n8n.
+
+### Releasing
+
+1. Merge `develop` into `master` with the new version in `package.json`.
+2. Push a matching tag on `master`, such as `v0.3.0`.
+
+GitHub Actions then runs the checks, builds the package and attaches it as a `.tgz` file to a GitHub release. Nothing is published to npm.
+
+To install the file in a self-hosted n8n, run this on the n8n host and restart n8n:
+
+```
+mkdir -p ~/.n8n/nodes
+cd ~/.n8n/nodes
+npm install /path/to/n8n-nodes-qonto-0.3.0.tgz
+```
+
 ## Resources
 
 * [n8n community nodes documentation](https://docs.n8n.io/integrations/community-nodes/)
