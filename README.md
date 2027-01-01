@@ -35,7 +35,7 @@ Version 3.0.0 is not on npm, so **Settings > Community Nodes** in n8n would inst
 **With Docker**, replace `n8n` with the name of your container:
 
 ```bash
-docker exec n8n sh -c 'mkdir -p ~/.n8n/nodes && cd ~/.n8n/nodes && npm install --ignore-scripts https://github.com/DtNeo/n8n-qonto-node/releases/download/v3.0.0/n8n-nodes-qonto-3.0.0.tgz'
+docker exec n8n sh -c 'mkdir -p ~/.n8n/nodes && cd ~/.n8n/nodes && npm install --ignore-scripts --legacy-peer-deps https://github.com/DtNeo/n8n-qonto-node/releases/download/v3.0.0/n8n-nodes-qonto-3.0.0.tgz'
 docker restart n8n
 ```
 
@@ -46,8 +46,10 @@ The folder `/home/node/.n8n` must be on a volume. Otherwise, the node is gone wh
 ```bash
 mkdir -p ~/.n8n/nodes
 cd ~/.n8n/nodes
-npm install --ignore-scripts https://github.com/DtNeo/n8n-qonto-node/releases/download/v3.0.0/n8n-nodes-qonto-3.0.0.tgz
+npm install --ignore-scripts --legacy-peer-deps https://github.com/DtNeo/n8n-qonto-node/releases/download/v3.0.0/n8n-nodes-qonto-3.0.0.tgz
 ```
+
+Keep `--legacy-peer-deps`. Without it, npm also installs parts of n8n into this folder if a community package asks for them, and n8n may not start anymore with the error `Node loader n8n-nodes-base is already registered`.
 
 Then add the **Qonto** node to a workflow. The n8n documentation has more about [manual installation](https://docs.n8n.io/integrations/community-nodes/installation-and-management).
 
