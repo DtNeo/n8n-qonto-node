@@ -191,9 +191,9 @@ npm test
 
 | Path | Content |
 | --- | --- |
-| `nodes/Qonto/Qonto.node.ts` | Node definition and the requests of each operation |
-| `nodes/Qonto/descriptions/` | Resources, operations and fields shown in the editor |
-| `nodes/Qonto/helpers.ts` | API requests, pagination and idempotency keys |
+| `nodes/Qonto/Qonto.node.ts` | Selects the node version |
+| `nodes/Qonto/v2/` | Version 2: the requests of each operation, and the fields shown in the editor |
+| `nodes/Qonto/shared/` | API requests, pagination, date handling and idempotency keys |
 | `credentials/` | API key and OAuth2 credentials |
 | `test/` | Automated tests |
 
