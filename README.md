@@ -105,7 +105,9 @@ Scopes for each task:
 | Read payment links and their payments | `payment_link.read` |
 | Create and deactivate payment links. Links for invoices also need `client_invoices.read` | `payment_link.write` |
 | Receive webhooks, together with the scope of each event | `webhook` |
-| Read insurance contracts (version 2) | `insurance_contract.read` |
+| Read insurance contracts | `insurance_contract.read` |
+| Create and change insurance contracts | `insurance_contract.write` |
+| Collect recurring invoices by direct debit | `sepa_direct_debit.write` |
 | Read cash flow categories, scenarios and targets | `cash_flow_category.read` |
 | Create, change and assign cash flow categories, scenarios and targets | `cash_flow_category.write` |
 | Create, rename and close bank accounts | `bank_account.write` |
@@ -120,8 +122,8 @@ Scopes for each task:
 | Create and change clients | `client.write` |
 | Read products | `product.read` |
 | Create and delete products | `product.write` |
-| Read client invoices, credit notes, quotes, payment reminders and invoicing settings | `client_invoices.read` |
-| Create, change and send client invoices, credit notes and quotes, and change payment reminders and invoicing settings | `client_invoice.write` |
+| Read client and recurring invoices, credit notes, quotes, payment reminders and invoicing settings | `client_invoices.read` |
+| Create, change and send client and recurring invoices, credit notes and quotes, and change payment reminders and invoicing settings | `client_invoice.write` |
 
 Apps with another use case need an approval by Qonto for sensitive scopes. See [Scopes & endpoint access](https://docs.qonto.com/api-reference/business-api/introduction/authentication/scopes).
 
@@ -168,6 +170,7 @@ The names below match the n8n editor. New nodes use version 3. Nodes in existing
 | Client | Get Many, Get, Create, Update, Delete |
 | Client Invoice | Get Many, Get, Create, Update Draft, Finalize, Send by Email, Send as E-Invoice, Mark as Paid, Unmark as Paid, Cancel, Delete, Import, Upload File, Get Uploaded File |
 | Credit Note | Get Many, Get, Create, Download, Send by Email |
+| Insurance Contract | Get ¹, Create ¹, Update ¹, Upload Document ¹, Delete Document ¹ |
 | Internal Transfer | Create |
 | Invoicing Settings | Get, Update, Get E-Invoicing Status |
 | Label | Get Many, Get |
@@ -177,6 +180,7 @@ The names below match the n8n editor. New nodes use version 3. Nodes in existing
 | Payment Reminder | Get Many, Get, Create, Update, Delete |
 | Product | Get Many, Get, Create, Delete |
 | Quote | Get Many, Get, Create, Update, Delete, Send by Email |
+| Recurring Invoice | Get Many, Get, Create, Validate, Update, Suspend, Reactivate, Cancel |
 | Recurring Transfer | Get Many, Get, Create ¹, Cancel ¹ |
 | Request | Get Many, Create Transfer Request ¹, Create Multi Transfer Request ¹, Create Virtual Card Request ¹, Create Flash Card Request ¹, Approve ¹, Decline ¹ |
 | SEPA Transfer | Get Many, Get, Create ¹, Cancel ¹, Download Proof ¹, Verify Payee ¹ |
@@ -202,6 +206,13 @@ The names below match the n8n editor. New nodes use version 3. Nodes in existing
 - **Items from other nodes:** Set **Specify Items** to **Using JSON** to pass a list in the [format of Qonto](https://docs.qonto.com/api-reference/business-api/invoicing/client-invoices/create-a-client-invoice). Values are then sent unchanged.
 - **PDF files:** Qonto creates the PDF a few seconds after the document. Add a **Wait** node before you download it.
 - **No idempotency key:** Qonto does not offer one for these operations. Running **Create** again makes a second document.
+
+#### Recurring invoices
+
+- **Create** lets Qonto create the same invoice regularly. Invoices are drafts by default. If you select final invoices, Qonto sends each one to the client without asking you.
+- **Validate** checks the same details without creating anything.
+- **End:** The invoices continue until you use **Cancel**, or set an **End Date** with **Update**.
+- **Numbering:** Recurring invoices need automatic numbering, see **Invoicing Settings**.
 
 #### Getting paid
 
@@ -322,7 +333,7 @@ Every transfer operation has an **Idempotency Key** field. If Qonto receives the
 ## Known limitations
 
 - **Tests:** The automated tests use a mocked API that follows the Qonto documentation. Version 3, both triggers and OAuth2 have not been used with a real Qonto account yet.
-- **Not available:** Insurance contracts, recurring invoices, international transfers, terminals and direct debits. Use the n8n **HTTP Request** node with the Qonto credential for these.
+- **Not available:** International transfers, terminals and direct debits. Use the n8n **HTTP Request** node with the Qonto credential for these.
 - **Sandbox:** The Qonto sandbox requires a staging token from the Developer Portal, which you enter in the credential. The node sends it with every request. Connecting an OAuth2 credential to the sandbox probably still fails, because n8n cannot add this token when it requests the access token. This was not tested.
 
 ## Development
@@ -372,7 +383,7 @@ Please report bugs in the [issue tracker](https://github.com/DtNeo/n8n-qonto-nod
 
 ### Unreleased
 
-- Version 3 of the node, with transactions, attachments, bank accounts, statements, labels, members, requests, suppliers, supplier invoices, clients, products, client invoices, credit notes, quotes, invoicing settings, cash flow planning, teams, payment links, payment reminders, cards, the organization, beneficiaries, and internal, SEPA, recurring and bulk transfers. Transfers to others check the name of the payee and wait for the approval in the Qonto app. Existing workflows stay on version 2.
+- Version 3 of the node, with transactions, attachments, bank accounts, statements, labels, members, requests, suppliers, supplier invoices, clients, products, client invoices, credit notes, quotes, recurring invoices, invoicing settings, cash flow planning, teams, payment links, payment reminders, cards, insurance contracts, the organization, beneficiaries, and internal, SEPA, recurring and bulk transfers. Transfers to others check the name of the payee and wait for the approval in the Qonto app. Existing workflows stay on version 2.
 - Qonto Polling Trigger, which starts a workflow for new or changed transactions, supplier invoices and client invoices, and for new attachments, requests and statements.
 - Qonto Trigger, which receives events from Qonto as webhooks and checks their signature. Needs OAuth2.
 - OAuth2: a default for the scopes, which keeps the connection alive after one hour, corrected sandbox addresses, the staging token for the sandbox and a guide. Connected credentials keep their scopes. Add `offline_access` and connect again if yours ends after one hour.

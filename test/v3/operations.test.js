@@ -825,6 +825,111 @@ const OPERATIONS = {
 		response: '',
 		output: { success: true, id: 'test-recurringTransferId' },
 	},
+	'insuranceContract/get': {
+		request: 'GET insurance_contracts/test-insuranceContractId',
+		response: { insurance_contract: { id: '1' } },
+	},
+	'insuranceContract/create': {
+		parameters: { additionalFields: { price: 99.5, start_date: '2026-12-31T23:30:00Z', type: '' } },
+		request: 'POST insurance_contracts',
+		body: {
+			insurance_contract: {
+				name: 'test-name',
+				start_date: '2027-01-01',
+				price: { value: '99.5', currency: 'EUR' },
+			},
+		},
+		response: { insurance_contract: { id: '1' } },
+	},
+	'insuranceContract/update': {
+		parameters: { updateFields: { status: 'expired' } },
+		request: 'PATCH insurance_contracts/test-insuranceContractId',
+		body: { insurance_contract: { status: 'expired' } },
+		response: { insurance_contract: { id: '1' } },
+	},
+	'insuranceContract/uploadDocument': {
+		request: 'POST insurance_contracts/test-insuranceContractId/attachments',
+		response: { id: '1' },
+	},
+	'insuranceContract/deleteDocument': {
+		request: 'DELETE insurance_contracts/test-insuranceContractId/attachments/test-documentId',
+		response: '',
+		output: {
+			deleted: true,
+			id: 'test-documentId',
+			insurance_contract_id: 'test-insuranceContractId',
+		},
+	},
+	'recurringInvoice/getAll': {
+		parameters: { filters: { statuses: ['active', 'suspended'], nextAfter: '2026-12-31T23:30:00Z' } },
+		request: 'GET recurring_invoices',
+		query: {
+			...page,
+			filter: { status: 'active,suspended', next_invoice_date_from: '2027-01-01' },
+		},
+		response: list('recurring_invoices'),
+	},
+	'recurringInvoice/get': {
+		request: 'GET recurring_invoices/test-recurringInvoiceId',
+		response: { recurring_invoice: { id: '1' } },
+	},
+	'recurringInvoice/create': {
+		parameters: { ...documentItems, startDate: '2027-02-01', iban: 'DE89 3704' },
+		request: 'POST recurring_invoices',
+		body: {
+			client_id: 'test-clientId',
+			start_date: '2027-02-01',
+			frequency: { value: 1, recurrence: 'monthly' },
+			payment_terms_days: 14,
+			invoice_status: 'draft',
+			currency: 'EUR',
+			bank_account: { iban: 'DE893704' },
+			items: [documentItem],
+		},
+		response: { recurring_invoice: { id: '1' } },
+	},
+	'recurringInvoice/validate': {
+		parameters: {
+			...documentItems,
+			startDate: '2027-02-01',
+			iban: 'DE89',
+			invoiceStatus: 'unpaid',
+			sendTo: 'a@b.test, c@d.test',
+			additionalFields: { mandateId: 'm-1', purchaseOrder: 'PO' },
+		},
+		request: 'POST recurring_invoices/validate',
+		body: {
+			client_id: 'test-clientId',
+			start_date: '2027-02-01',
+			frequency: { value: 1, recurrence: 'monthly' },
+			payment_terms_days: 14,
+			invoice_status: 'unpaid',
+			currency: 'EUR',
+			bank_account: { iban: 'DE89' },
+			items: [documentItem],
+			email_template: {
+				send_to: ['a@b.test', 'c@d.test'],
+				copy_to_self: true,
+				email_title: 'test-emailTitle',
+			},
+			payment_methods: { direct_debit: { mandate_id: 'm-1' } },
+			purchase_order: 'PO',
+		},
+		response: '',
+		output: { valid: true },
+	},
+	'recurringInvoice/suspend': {
+		request: 'POST recurring_invoices/test-recurringInvoiceId/suspend',
+		response: { recurring_invoice: { id: '1' } },
+	},
+	'recurringInvoice/reactivate': {
+		request: 'POST recurring_invoices/test-recurringInvoiceId/reactivate',
+		response: { recurring_invoice: { id: '1' } },
+	},
+	'recurringInvoice/cancel': {
+		request: 'POST recurring_invoices/test-recurringInvoiceId/cancel',
+		response: { recurring_invoice: { id: '1' } },
+	},
 };
 
 /** Operations with several requests, which have their own test files. */
@@ -835,6 +940,7 @@ const TESTED_ELSEWHERE = [
 	'card/updateOptions',
 	'client/update',
 	'paymentLink/createForInvoice',
+	'recurringInvoice/update',
 	'recurringTransfer/create',
 	'reminder/create',
 	'reminder/update',

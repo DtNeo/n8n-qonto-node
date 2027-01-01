@@ -37,6 +37,7 @@ Do not run both nodes to compare an operation that changes something. For transf
 | Client Invoice: List, Show, Create | Client Invoice: Get Many, Get, Create |
 | Credit Note: Get a List, Get Details | Credit Note: Get Many, Get |
 | External Transfer: List, Show, Create | SEPA Transfer: Get Many, Get, Create |
+| Insurance Contract: Get, Create, Upload a PDF Document, Delete Uploaded Document | Insurance Contract: Get, Create, Upload Document, Delete Document |
 | Internal Transaction: Create Internal Transfer | Internal Transfer: Create |
 | Label: List, Show | Label: Get Many, Get |
 | Membership: List, Get Details, Create and Invite | Member: Get Many, Get Own, Invite |
@@ -46,7 +47,6 @@ Do not run both nodes to compare an operation that changes something. For transf
 | Supplier Invoice: Get a List, Create with Attachments | Supplier Invoice: Get Many, Upload |
 | Team: List, Create | Team: Get Many, Create |
 | Transaction: List, Retrieve | Transaction: Get Many, Get |
-| Insurance Contract | Not available. Use the **HTTP Request** node |
 
 Workflows that regularly ask for new transactions or invoices can use one of the [triggers](../README.md#polling-trigger) instead of a schedule.
 

@@ -10,6 +10,7 @@ import { cashFlowTarget } from './cashFlowTarget';
 import { client } from './client';
 import { clientInvoice } from './clientInvoice';
 import { creditNote } from './creditNote';
+import { insuranceContract } from './insuranceContract';
 import { internalTransfer } from './internalTransfer';
 import { invoicingSettings } from './invoicingSettings';
 import { label } from './label';
@@ -18,6 +19,7 @@ import { organization } from './organization';
 import { paymentLink } from './paymentLink';
 import { product } from './product';
 import { quote } from './quote';
+import { recurringInvoice } from './recurringInvoice';
 import { recurringTransfer } from './recurringTransfer';
 import { reminder } from './reminder';
 import { request } from './request';
@@ -41,6 +43,7 @@ export const resources: Resource[] = [
 	client,
 	clientInvoice,
 	creditNote,
+	insuranceContract,
 	internalTransfer,
 	invoicingSettings,
 	label,
@@ -50,6 +53,7 @@ export const resources: Resource[] = [
 	reminder,
 	product,
 	quote,
+	recurringInvoice,
 	recurringTransfer,
 	request,
 	transfer,
