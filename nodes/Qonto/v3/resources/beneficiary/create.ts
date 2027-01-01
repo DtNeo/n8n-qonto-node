@@ -10,7 +10,8 @@ export const create: Operation = {
 	name: 'Create',
 	value: 'create',
 	action: 'Create a beneficiary',
-	description: 'Add a beneficiary that is not trusted yet. Needs OAuth2.',
+	description: 'Add a beneficiary that is not trusted yet',
+	needsOAuth2: true,
 	fields: [
 		{ displayName: 'Name', name: 'name', type: 'string', required: true, default: '' },
 		{ displayName: 'IBAN', name: 'iban', type: 'string', required: true, default: '' },

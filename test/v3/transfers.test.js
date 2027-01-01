@@ -210,6 +210,7 @@ test('the approval of a request also waits for the app', async () => {
 test('the name of a beneficiary is kept if only the email changes', async () => {
 	const { requests } = await runNode(
 		{
+			authentication: 'oAuth2',
 			resource: 'beneficiary',
 			operation: 'update',
 			beneficiaryId: 'b-1',

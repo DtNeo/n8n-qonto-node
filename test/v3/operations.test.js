@@ -1,6 +1,13 @@
 const assert = require('node:assert/strict');
 const { test } = require('node:test');
+const { resources } = require('../../dist/nodes/Qonto/v3/resources');
 const { listOperations, runNode } = require('./helpers');
+
+/** Operations that Qonto does not allow with an API key. */
+const needsOAuth2 = (resource, operation) =>
+	resources
+		.find(({ value }) => value === resource)
+		.operations.find(({ value }) => value === operation).needsOAuth2;
 
 const list = (key, entry = { id: '1' }) => ({
 	[key]: [entry],
@@ -523,6 +530,143 @@ const OPERATIONS = {
 		query: { ...page, link_types: [] },
 		response: list('links'),
 	},
+	'bankAccount/create': {
+		request: 'POST bank_accounts',
+		body: { bank_account: { name: 'test-name' } },
+		response: { bank_account: { id: '1' } },
+	},
+	'bankAccount/update': {
+		request: 'PATCH bank_accounts/test-bankAccountId',
+		body: { bank_account: { name: 'test-name' } },
+		response: { bank_account: { id: '1' } },
+	},
+	'bankAccount/close': {
+		request: 'POST bank_accounts/test-bankAccountId/close',
+		response: { bank_account: { id: '1' } },
+	},
+	'cashFlowCategory/getAll': {
+		parameters: { limit: 1 },
+		request: 'GET cash_flow_categories',
+		response: { cash_flow_categories: [{ id: '1' }, { id: '2' }] },
+	},
+	'cashFlowCategory/create': {
+		request: 'POST cash_flow_categories',
+		body: { name: 'test-name', type: 'CATEGORY_TYPE_OUTFLOW' },
+		response: { cash_flow_category: { id: '1' } },
+	},
+	'cashFlowCategory/createSubcategory': {
+		request: 'POST cash_flow_categories/test-categoryId/subcategories',
+		body: { name: 'test-name' },
+		response: { cash_flow_subcategory: { id: '1' } },
+	},
+	'cashFlowCategory/update': {
+		parameters: { updateFields: { name: 'New' } },
+		request: 'PATCH cash_flow_categories/test-categoryId',
+		body: { name: 'New' },
+		response: { cash_flow_subcategory: { id: '1' } },
+	},
+	'cashFlowCategory/delete': {
+		request: 'DELETE cash_flow_categories/test-categoryId',
+		response: '',
+		output: { deleted: true, id: 'test-categoryId' },
+	},
+	'cashFlowCategory/assign': {
+		parameters: { transactionIds: 'a, b' },
+		request: 'POST cash_flow_categories/assignments',
+		body: { transaction_ids: ['a', 'b'], category_id: 'test-categoryId' },
+		response: { transaction_ids: ['a', 'b'], category_id: 'c' },
+		output: { transaction_ids: ['a', 'b'], category_id: 'c' },
+	},
+	'cashFlowCategory/unassign': {
+		request: 'POST cash_flow_categories/unassignments',
+		body: { transaction_ids: ['test-transactionIds'] },
+		response: { transaction_ids: ['a'] },
+		output: { transaction_ids: ['a'] },
+	},
+	'cashFlowScenario/getAll': {
+		request: 'GET cash_flow_scenarios',
+		response: { cash_flow_scenarios: [{ id: '1' }] },
+	},
+	'cashFlowScenario/create': {
+		request: 'POST cash_flow_scenarios',
+		body: { name: 'test-name', color: 'SCENARIO_COLOR_ORANGE' },
+		response: { cash_flow_scenario: { id: '1' } },
+	},
+	'cashFlowScenario/update': {
+		parameters: { updateFields: { color: 'SCENARIO_COLOR_RED' } },
+		request: 'PATCH cash_flow_scenarios/test-scenarioId',
+		body: { color: 'SCENARIO_COLOR_RED' },
+		response: { cash_flow_scenario: { id: '1' } },
+	},
+	'cashFlowScenario/delete': {
+		request: 'DELETE cash_flow_scenarios/test-scenarioId',
+		response: '',
+		output: { deleted: true, id: 'test-scenarioId' },
+	},
+	'cashFlowTarget/getAll': {
+		parameters: { filters: { from: '2026-12-31T23:30:00Z', to: '2027-06-01', scenarioId: 's' } },
+		request: 'GET cash_flow_targets',
+		query: { ...page, scenario_id: 's', from_year: 2027, from_month: 1, to_year: 2027, to_month: 6 },
+		response: list('cash_flow_targets'),
+	},
+	'cashFlowTarget/upsert': {
+		parameters: { month: '2027-03-15', amount: '500' },
+		request: 'PUT cash_flow_targets',
+		body: {
+			targets: [
+				{
+					category_id: 'test-categoryId',
+					year: 2027,
+					month: 3,
+					amount: { value: '500', currency: 'EUR' },
+				},
+			],
+		},
+		response: { cash_flow_targets: [{ id: '1' }] },
+	},
+	'cashFlowTarget/delete': {
+		parameters: { month: '2027-03-15', scenarioId: 's' },
+		request: 'DELETE cash_flow_targets',
+		query: { scenario_id: 's', category_id: 'test-categoryId', year: 2027, month: 3 },
+		response: '',
+		output: { deleted: true, scenario_id: 's', category_id: 'test-categoryId', year: 2027, month: 3 },
+	},
+	'invoicingSettings/get': { request: 'GET settings', response: { settings: { id: '1' } } },
+	'invoicingSettings/update': {
+		parameters: { updateFields: { expected_date_enabled: false } },
+		request: 'PUT settings',
+		body: { expected_date_enabled: false },
+		response: { settings: { id: '1' } },
+	},
+	'invoicingSettings/getEInvoicing': {
+		request: 'GET einvoicing/settings',
+		response: { sending_status: 'enabled' },
+		output: { sending_status: 'enabled' },
+	},
+	'membership/getOwn': { request: 'GET membership', response: { membership: { id: '1' } } },
+	'membership/invite': {
+		request: 'POST memberships/invite_employee_or_accountant',
+		body: {
+			membership: {
+				email: 'test-email',
+				first_name: 'test-firstName',
+				last_name: 'test-lastName',
+				role: 'employee',
+			},
+		},
+		response: { membership: { id: '1' } },
+	},
+	'team/getAll': { request: 'GET teams', query: page, response: list('teams') },
+	'team/create': {
+		request: 'POST teams',
+		body: { name: 'test-name' },
+		response: { team: { id: '1' } },
+	},
+	'team/update': {
+		request: 'PATCH teams/test-teamId',
+		body: { name: 'test-name' },
+		response: { team: { id: '1' } },
+	},
 };
 
 /** Operations with several requests, which have their own test files. */
@@ -537,7 +681,12 @@ for (const [name, expected] of Object.entries(OPERATIONS)) {
 	test(`${name} sends the documented request and returns the data`, async () => {
 		const [resource, operation] = name.split('/');
 		const { requests, output } = await runNode(
-			{ resource, operation, ...expected.parameters },
+			{
+				authentication: needsOAuth2(resource, operation) ? 'oAuth2' : 'logKey',
+				resource,
+				operation,
+				...expected.parameters,
+			},
 			{ respond: () => expected.response },
 		);
 

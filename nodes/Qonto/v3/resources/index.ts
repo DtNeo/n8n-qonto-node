@@ -2,10 +2,14 @@ import { Resource } from '../types';
 import { attachment } from './attachment';
 import { bankAccount } from './bankAccount';
 import { beneficiary } from './beneficiary';
+import { cashFlowCategory } from './cashFlowCategory';
+import { cashFlowScenario } from './cashFlowScenario';
+import { cashFlowTarget } from './cashFlowTarget';
 import { client } from './client';
 import { clientInvoice } from './clientInvoice';
 import { creditNote } from './creditNote';
 import { internalTransfer } from './internalTransfer';
+import { invoicingSettings } from './invoicingSettings';
 import { label } from './label';
 import { membership } from './membership';
 import { organization } from './organization';
@@ -15,6 +19,7 @@ import { request } from './request';
 import { statement } from './statement';
 import { supplier } from './supplier';
 import { supplierInvoice } from './supplierInvoice';
+import { team } from './team';
 import { transaction } from './transaction';
 import { transfer } from './transfer';
 
@@ -23,10 +28,14 @@ export const resources: Resource[] = [
 	attachment,
 	bankAccount,
 	beneficiary,
+	cashFlowCategory,
+	cashFlowScenario,
+	cashFlowTarget,
 	client,
 	clientInvoice,
 	creditNote,
 	internalTransfer,
+	invoicingSettings,
 	label,
 	membership,
 	organization,
@@ -37,5 +46,6 @@ export const resources: Resource[] = [
 	statement,
 	supplier,
 	supplierInvoice,
+	team,
 	transaction,
 ];

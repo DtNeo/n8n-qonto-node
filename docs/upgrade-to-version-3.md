@@ -38,13 +38,14 @@ Do not run both nodes to compare an operation that changes something. For transf
 | External Transfer: List, Show, Create | SEPA Transfer: Get Many, Get, Create |
 | Internal Transaction: Create Internal Transfer | Internal Transfer: Create |
 | Label: List, Show | Label: Get Many, Get |
-| Membership: List | Member: Get Many |
+| Membership: List, Get Details, Create and Invite | Member: Get Many, Get Own, Invite |
 | Organization: Get Organization and Its Bank_accounts | Organization: Get, or Bank Account: Get Many |
 | Request: List, Approve, Decline | Request: Get Many, Approve, Decline |
 | Statement: List, Show | Statement: Get Many, Get |
 | Supplier Invoice: Get a List, Create with Attachments | Supplier Invoice: Get Many, Upload |
+| Team: List, Create | Team: Get Many, Create |
 | Transaction: List, Retrieve | Transaction: Get Many, Get |
-| Card, Insurance Contract, Team, Membership: Get and Create | Not available. Use the **HTTP Request** node |
+| Card, Insurance Contract | Not available. Use the **HTTP Request** node |
 
 Workflows that regularly ask for new transactions or invoices can use one of the [triggers](../README.md#polling-trigger) instead of a schedule.
 

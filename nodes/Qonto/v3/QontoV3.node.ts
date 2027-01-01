@@ -74,6 +74,14 @@ export class QontoV3 implements INodeType {
 			);
 		}
 
+		if (operation.needsOAuth2 && this.getNodeParameter('authentication', 0) !== 'oAuth2') {
+			throw new NodeOperationError(
+				this.getNode(),
+				`Qonto does not accept an API key for "${operation.name}"`,
+				{ description: 'Select OAuth2 under "Authentication".' },
+			);
+		}
+
 		const state: ExecutionState = {
 			idempotencyKeys: new IdempotencyKeys(this, items.length, 'idempotencyKey', true),
 		};

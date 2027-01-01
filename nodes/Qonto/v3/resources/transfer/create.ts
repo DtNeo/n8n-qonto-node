@@ -26,7 +26,8 @@ export const create: Operation = {
 	name: 'Create',
 	value: 'create',
 	action: 'Create a SEPA transfer',
-	description: 'Send money to a beneficiary. The node checks first whether the name belongs to the IBAN. Needs OAuth2.',
+	description: 'Send money to a beneficiary. The node checks first whether the name belongs to the IBAN.',
+	needsOAuth2: true,
 	fields: [
 		{ ...bankAccountField, displayName: 'From Bank Account Name or ID' },
 		{

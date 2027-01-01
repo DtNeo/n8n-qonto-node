@@ -115,3 +115,20 @@ export const idempotencyKeyField = (subject: string): INodeProperties => ({
 	placeholder: 'e.g. {{ $json.invoiceId }}',
 	description: `A unique value for this ${subject}, such as an invoice ID. Qonto processes it only once if it receives the same key again within 30 minutes. If this is empty, the node creates a key that only protects against the n8n setting "Retry On Fail".`,
 });
+
+/** A list of entries that the editor loads from Qonto. */
+export const choiceField = (
+	displayName: string,
+	name: string,
+	loadOptionsMethod: string,
+	overrides: Partial<INodeProperties> = {},
+): INodeProperties => ({
+	displayName: `${displayName} Name or ID`,
+	name,
+	type: 'options',
+	typeOptions: { loadOptionsMethod },
+	default: '',
+	description:
+		'Choose from the list, or specify an ID using an <a href="https://docs.n8n.io/code/expressions/">expression</a>',
+	...overrides,
+});

@@ -6,7 +6,8 @@ export const remove: Operation = {
 	name: 'Delete',
 	value: 'delete',
 	action: 'Delete a beneficiary',
-	description: 'Delete a beneficiary permanently. Needs OAuth2.',
+	description: 'Delete a beneficiary permanently',
+	needsOAuth2: true,
 	fields: [beneficiaryIdField],
 	async execute(itemIndex) {
 		const id = this.getNodeParameter('beneficiaryId', itemIndex) as string;

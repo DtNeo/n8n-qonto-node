@@ -1,6 +1,6 @@
 import { ILoadOptionsFunctions, INodePropertyOptions } from 'n8n-workflow';
 
-import { qontoRequest } from '../shared';
+import { qontoRequest, qontoRequestAll } from '../shared';
 
 export async function getBankAccounts(this: ILoadOptionsFunctions): Promise<INodePropertyOptions[]> {
 	const { organization } = await qontoRequest.call(this, {
@@ -15,4 +15,29 @@ export async function getBankAccounts(this: ILoadOptionsFunctions): Promise<INod
 			description: iban ? `IBAN ending in ${iban.slice(-4)}` : undefined,
 		}),
 	);
+}
+
+/** Categories and their subcategories. Qonto only accepts a category without subcategories for transactions. */
+export async function getCashFlowCategories(this: ILoadOptionsFunctions): Promise<INodePropertyOptions[]> {
+	const { cash_flow_categories: categories } = await qontoRequest.call(this, {
+		endpoint: 'cash_flow_categories',
+	});
+	return categories.flatMap(
+		({ id, name, subcategories }: { id: string; name: string; subcategories?: Array<{ id: string; name: string }> }) => [
+			{ name, value: id },
+			...(subcategories ?? []).map((entry) => ({ name: `${name} / ${entry.name}`, value: entry.id })),
+		],
+	);
+}
+
+export async function getCashFlowScenarios(this: ILoadOptionsFunctions): Promise<INodePropertyOptions[]> {
+	const { cash_flow_scenarios: scenarios } = await qontoRequest.call(this, {
+		endpoint: 'cash_flow_scenarios',
+	});
+	return scenarios.map(({ id, name }: { id: string; name: string }) => ({ name, value: id }));
+}
+
+export async function getTeams(this: ILoadOptionsFunctions): Promise<INodePropertyOptions[]> {
+	const teams = await qontoRequestAll.call(this, { endpoint: 'teams' });
+	return teams.map(({ id, name }) => ({ name: name as string, value: id as string }));
 }

@@ -21,11 +21,11 @@ export function buildProperties(resources: Resource[]): INodeProperties[] {
 				type: 'options',
 				noDataExpression: true,
 				displayOptions: { show: { resource: [resource.value] } },
-				options: resource.operations.map(({ name, value, action, description }) => ({
+				options: resource.operations.map(({ name, value, action, description, needsOAuth2 }) => ({
 					name,
 					value,
 					action,
-					description,
+					description: needsOAuth2 ? `${description.replace(/\.$/, '')}. Needs OAuth2.` : description,
 				})),
 				default: resource.operations[0].value,
 			},
