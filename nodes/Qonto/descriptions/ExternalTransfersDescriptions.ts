@@ -156,7 +156,7 @@ export const externalTransfersOperations: INodeProperties[] = [
 		type: 'string',
 		placeholder: 'settled',
 		default: '',
-		description: 'Allowed values: pending, processing, canceled, declined, settled (no combinaison possible yet)',
+		description: 'Allowed values: pending, processing, canceled, declined, settled (combinations are not supported yet)',
 	},
 	{
 		displayName: 'Updated_at_from',
@@ -194,7 +194,7 @@ export const externalTransfersOperations: INodeProperties[] = [
 			},
 		},
 		default: '',
-		description: 'This is a unique string (we advise to use a uuid) that identifies a transfer. This is used by Qonto to prevent "double spending" by accidentaly replaying the same API call.',
+		description: 'This is a unique string (we advise to use a uuid) that identifies a transfer. This is used by Qonto to prevent "double spending" by accidentally replaying the same API call.',
 	},
 	{
 		displayName: 'Beneficiary ID',

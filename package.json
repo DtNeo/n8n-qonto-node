@@ -20,12 +20,12 @@
   },
   "main": "index.js",
   "scripts": {
-    "build": "npx rimraf dist && tsc && gulp build:icons",
+    "build": "node scripts/build-assets.js clean && tsc && node scripts/build-assets.js",
     "dev": "tsc --watch",
     "format": "prettier nodes credentials --write",
     "lint": "eslint nodes credentials package.json",
     "lintfix": "eslint nodes credentials package.json --fix",
-    "prepublishOnly": "npm run build && npm run lint -c .eslintrc.prepublish.js nodes credentials package.json"
+    "prepublishOnly": "npm run build && npm run lint"
   },
   "files": [
     "dist"
@@ -41,15 +41,12 @@
     ]
   },
   "devDependencies": {
-    "@types/lodash": "^4.17.13",
-    "@types/node": "^24.2.1",
-    "@typescript-eslint/parser": "~8.32.0",
-    "eslint": "^8.57.0",
-    "eslint-plugin-n8n-nodes-base": "^1.16.3",
-    "gulp": "^5.0.0",
-    "prettier": "^3.5.3",
-    "rimraf": "^6.0.1",
-    "typescript": "^5.8.2"
+    "@types/node": "^22.0.0",
+    "@typescript-eslint/parser": "^8.79.0",
+    "eslint": "^10.17.0",
+    "eslint-plugin-n8n-nodes-base": "^2.0.0",
+    "prettier": "^3.10.3",
+    "typescript": "~6.0.0"
   },
   "peerDependencies": {
     "n8n-workflow": "*"

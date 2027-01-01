@@ -48,7 +48,7 @@ export const internalTransactionsOperations: INodeProperties[] = [
 			},
 		},
 		default: '',
-		description: 'This is a unique string (we advise to use a uuid) that identifies a transfer. This is used by Qonto to prevent "double spending" by accidentaly replaying the same API call.',
+		description: 'This is a unique string (we advise to use a uuid) that identifies a transfer. This is used by Qonto to prevent "double spending" by accidentally replaying the same API call.',
 	},
 	{
 		displayName: 'Debit_iban',

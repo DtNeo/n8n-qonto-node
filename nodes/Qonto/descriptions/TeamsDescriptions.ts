@@ -1,4 +1,4 @@
-// fichierteamsDescriptions.ts
+// teamsDescriptions.ts
 
 import { INodeProperties } from 'n8n-workflow';
 
