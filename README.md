@@ -55,7 +55,7 @@ The node supports two ways to sign in. Choose one in the **Authentication** fiel
 | Login and Secret-Key | Reading data, managing attachments and making internal transfers in your own Qonto account |
 | OAuth2 | Everything above, plus external transfers and approving or declining requests. Access is limited by scopes |
 
-All operations of version 3 accept either method. In version 2, the operations marked with ³ only accept OAuth2.
+In version 3, the operations marked with ¹ only accept OAuth2. In version 2, these are marked with ³.
 
 ### Login and Secret-Key
 
@@ -96,7 +96,9 @@ Scopes for version 3 and the trigger:
 | Read suppliers and supplier invoices | `supplier_invoice.read` |
 | Create and change suppliers and supplier invoices | `supplier_invoice.write` |
 | Transfer money between your own accounts | `internal_transfer.write` |
-| Transfer money to a beneficiary | `payment.write` |
+| Transfer money to a beneficiary, and add, change or delete beneficiaries | `payment.write` |
+| Trust beneficiaries | `beneficiary.trust` |
+| Create transfer requests | `request_transfers.write` |
 | Approve or decline requests | `request_review.write` |
 | Receive webhooks, together with the scope of each event | `webhook` |
 | Read insurance contracts | `insurance_contract.read` |
@@ -133,6 +135,7 @@ The names below match the n8n editor. New nodes use version 3. Nodes in existing
 | --- | --- |
 | Attachment | Get Many, Get, Upload, Upload to Transaction, Remove From Transaction, Remove All From Transaction |
 | Bank Account | Get Many, Get, Download IBAN Certificate |
+| Beneficiary | Get Many, Get, Create ¹, Update ¹, Delete ¹, Trust ¹, Untrust ¹ |
 | Client | Get Many, Get, Create, Update, Delete |
 | Client Invoice | Get Many, Get, Create, Update Draft, Finalize, Send by Email, Send as E-Invoice, Mark as Paid, Unmark as Paid, Cancel, Delete, Import, Upload File, Get Uploaded File |
 | Credit Note | Get Many, Get, Create, Download, Send by Email |
@@ -142,11 +145,14 @@ The names below match the n8n editor. New nodes use version 3. Nodes in existing
 | Organization | Get |
 | Product | Get Many, Get, Create, Delete |
 | Quote | Get Many, Get, Create, Update, Delete, Send by Email |
-| Request | Get Many |
+| Request | Get Many, Create Transfer Request ¹, Approve ¹, Decline ¹ |
+| SEPA Transfer | Get Many, Get, Create ¹, Cancel ¹, Download Proof ¹, Verify Payee ¹ |
 | Statement | Get Many, Get |
 | Supplier | Get Many, Get, Create, Update |
 | Supplier Invoice | Get Many, Get, Upload, Mark as Paid, Unmark as Paid, Reject |
 | Transaction | Get Many, Get, Get Linked |
+
+¹ Requires OAuth2.
 
 - **Files:** The **Get** operations of attachments, statements, client invoices, quotes and supplier invoices can add the file to the output with **Download File**.
 - **Dates:** A date without a time zone is read in the time zone of the workflow.
@@ -278,6 +284,23 @@ Transfers move real money. Test a new workflow with a small amount first.
 > [!WARNING]
 > Version 0.2.0 on npm ignores the **Idempotency Key** you enter in **Create Internal Transfer** and **Create an External Transfer**, and sends a random key instead. A repeated run can therefore make the same transfer twice. This is fixed on `develop` in versions 2 and 3, which the following points describe.
 
+### Sending money to others
+
+**SEPA Transfer > Create** sends money to a beneficiary in version 3. It needs OAuth2 with the scopes `payment.write` and `organization.read`.
+
+1. **Name check:** The node asks the bank of the payee whether the name belongs to the IBAN, which is a legal requirement. If the result is not a full match, the node stops and sends nothing. You can allow other results under **Also Send If the Name Check Returns**.
+2. **Approval:** Unless the beneficiary is trusted, Qonto sends a notification to the paired phone of the user who connected the account. The node waits for the approval for up to 15 minutes. Nothing happens without it.
+3. **Transfer:** The output contains the transfer with the status `pending`. Use the event **Transfer Settled** or **Transfer Declined** of the [webhook trigger](#webhook-trigger) to follow it.
+
+For workflows that run without a person:
+
+- **Trusted beneficiaries** need no approval. Trust them in the Qonto app, or with **Beneficiary > Trust**. Anyone who can change the workflow can then send money to them.
+- **Request > Create Transfer Request** only prepares a transfer. Somebody checks and approves it later in the Qonto app. Use this if you are not sure.
+
+Transfers above 30,000 euros need an attachment. Use **Internal Transfer** between your own accounts.
+
+### Avoiding double transfers
+
 Every transfer operation has an **Idempotency Key** field. If Qonto receives the same key again, it returns the first response instead of making a second transfer.
 
 - **Use a stable, unique key for each transfer**, for example an invoice ID from your data: `{{ $json.invoiceId }}`. A retry then reuses the same key.
@@ -287,9 +310,9 @@ Every transfer operation has an **Idempotency Key** field. If Qonto receives the
 
 ## Known limitations
 
-- **Strong Customer Authentication (SCA):** Qonto asks the user to confirm sensitive actions, such as approving a request or paying a beneficiary that is not trusted. The node cannot complete this step, so Qonto rejects these actions. Transfers to [trusted beneficiaries](https://docs.qonto.com/guides/psd2/make-a-transfer) do not need it.
+- **Strong Customer Authentication (SCA, version 2):** Qonto asks the user to confirm sensitive actions, such as approving a request or paying a beneficiary that is not trusted. Version 2 cannot complete this step, so Qonto rejects these actions. Transfers to [trusted beneficiaries](https://docs.qonto.com/guides/psd2/make-a-transfer) do not need it.
 - **Sandbox:** The Qonto sandbox requires a staging token from the Developer Portal, which you enter in the credential. The node sends it with every request. Connecting an OAuth2 credential to the sandbox probably still fails, because n8n cannot add this token when it requests the access token. This was not tested.
-- **Older endpoints (version 2):** The Beneficiary and External Transfer resources use `/v2/beneficiaries` and `/v2/external_transfers`. Qonto now only documents their replacements under `/v2/sepa`, so the sign-in methods and scopes listed here for these resources are those of the replacements. New SEPA transfers there also require a payee verification, which the node does not perform.
+- **Older endpoints (version 2):** The Beneficiary and External Transfer resources use `/v2/beneficiaries` and `/v2/external_transfers`. Qonto now only documents their replacements under `/v2/sepa`, so the sign-in methods and scopes listed here for these resources are those of the replacements. New SEPA transfers there also require a payee verification, which only version 3 performs.
 - **List Requests (version 2):** This operation has no **Return All** option. It returns the first page as a single item.
 - **Labels and Attachments filters (version 2):** In **List Transactions**, these two options do not use the parameter that Qonto currently documents, so the details may be missing from the output.
 
@@ -338,7 +361,7 @@ Please report bugs in the [issue tracker](https://github.com/DtNeo/n8n-qonto-nod
 
 ### Unreleased
 
-- Version 3 of the node, with transactions, attachments, bank accounts, statements, labels, members, requests, suppliers, supplier invoices, clients, products, client invoices, credit notes, quotes, the organization and internal transfers. Existing workflows stay on version 2.
+- Version 3 of the node, with transactions, attachments, bank accounts, statements, labels, members, requests, suppliers, supplier invoices, clients, products, client invoices, credit notes, quotes, the organization, beneficiaries, and internal and SEPA transfers. SEPA transfers check the name of the payee and wait for the approval in the Qonto app. Existing workflows stay on version 2.
 - Qonto Polling Trigger, which starts a workflow for new or changed transactions, supplier invoices and client invoices, and for new attachments, requests and statements.
 - Qonto Trigger, which receives events from Qonto as webhooks and checks their signature. Needs OAuth2.
 - OAuth2: a default for the scopes, which keeps the connection alive after one hour, corrected sandbox addresses, the staging token for the sandbox and a guide. Connected credentials keep their scopes. Add `offline_access` and connect again if yours ends after one hour.

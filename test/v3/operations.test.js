@@ -73,6 +73,50 @@ const OPERATIONS = {
 		response: Buffer.from('pdf'),
 		output: { bank_account_id: 'test-bankAccountId' },
 	},
+	'beneficiary/getAll': {
+		parameters: { filters: { ibans: 'de89 3704, FR76', trusted: false, statuses: ['validated'] } },
+		request: 'GET sepa/beneficiaries',
+		query: {
+			...page,
+			iban: ['DE893704', 'FR76'],
+			trusted: false,
+			status: ['validated'],
+			sort_by: 'updated_at:desc',
+		},
+		response: list('beneficiaries'),
+	},
+	'beneficiary/get': {
+		request: 'GET sepa/beneficiaries/test-beneficiaryId',
+		response: { beneficiary: { id: '1' } },
+	},
+	'beneficiary/create': {
+		parameters: { iban: 'DE89 3704', additionalFields: { email: 'a@b.test', bic: '' } },
+		request: 'POST sepa/beneficiaries',
+		body: { beneficiary: { name: 'test-name', iban: 'DE893704', email: 'a@b.test' } },
+		response: { beneficiary: { id: '1' } },
+	},
+	'beneficiary/update': {
+		parameters: { updateFields: { name: 'New' } },
+		request: 'PATCH sepa/beneficiaries/test-beneficiaryId',
+		body: { beneficiary: { name: 'New' } },
+		response: { beneficiary: { id: '1' } },
+	},
+	'beneficiary/delete': {
+		request: 'DELETE sepa/beneficiaries/test-beneficiaryId',
+		response: '',
+		output: { deleted: true, id: 'test-beneficiaryId' },
+	},
+	'beneficiary/trust': {
+		parameters: { beneficiaryIds: 'a, b' },
+		request: 'PATCH sepa/beneficiaries/trust',
+		body: { ids: ['a', 'b'] },
+		response: { beneficiaries: [{ id: '1' }] },
+	},
+	'beneficiary/untrust': {
+		request: 'PATCH sepa/beneficiaries/untrust',
+		body: { ids: ['test-beneficiaryIds'] },
+		response: { beneficiaries: [{ id: '1' }] },
+	},
 	'client/getAll': {
 		parameters: { filters: { name: 'acme', updatedAfter: '2027-01-01T00:00:00Z' } },
 		request: 'GET clients',
@@ -329,6 +373,35 @@ const OPERATIONS = {
 		query: { ...page, sort_by: 'created_at:desc' },
 		response: list('requests'),
 	},
+	'request/createTransfer': {
+		parameters: { amount: '12.50', payeeIban: 'de89 3704', additionalFields: { scheduledDate: '2027-02-01' } },
+		request: 'POST requests/transfers',
+		body: {
+			request_transfer: {
+				credit_account_name: 'test-payeeName',
+				credit_iban: 'DE893704',
+				credit_account_currency: 'EUR',
+				amount: '12.50',
+				currency: 'EUR',
+				reference: 'test-reference',
+				note: 'test-note',
+				scheduled_date: '2027-02-01',
+			},
+		},
+		response: { request_transfer: { id: '1' } },
+	},
+	'request/approve': {
+		parameters: { debitIban: 'DE89 3704' },
+		request: 'POST requests/transfers/test-requestId/approve',
+		body: { debit_iban: 'DE893704' },
+		response: { request_transfer: { id: '1' } },
+	},
+	'request/decline': {
+		parameters: { requestType: 'virtual_cards' },
+		request: 'POST requests/virtual_cards/test-requestId/decline',
+		body: { declined_note: 'test-declinedNote' },
+		response: { request_virtual_card: { id: '1' } },
+	},
 	'statement/getAll': {
 		request: 'GET statements',
 		query: { ...page, sort_by: 'period:desc' },
@@ -396,6 +469,45 @@ const OPERATIONS = {
 		body: { supplier_invoice: { declined_note: 'test-declinedNote' } },
 		response: { id: '1' },
 	},
+	'transfer/getAll': {
+		parameters: {
+			filters: { beneficiaryIds: 'a', scheduledAfter: '2026-12-31T23:30:00Z', statuses: ['settled'] },
+		},
+		request: 'GET sepa/transfers',
+		query: {
+			...page,
+			status: ['settled'],
+			beneficiary_ids: ['a'],
+			scheduled_date_from: '2027-01-01',
+			sort_by: 'updated_at:desc',
+		},
+		response: list('transfers'),
+	},
+	'transfer/get': {
+		request: 'GET sepa/transfers/test-transferId',
+		response: { transfer: { id: '1' } },
+	},
+	'transfer/cancel': {
+		request: 'POST sepa/transfers/test-transferId/cancel',
+		response: '',
+		output: { success: true, id: 'test-transferId' },
+	},
+	'transfer/downloadProof': {
+		request: 'POST sepa/transfers/test-transferId/download_proof',
+		response: Buffer.from('pdf'),
+		output: { transfer_id: 'test-transferId' },
+	},
+	'transfer/verifyPayee': {
+		parameters: { payeeName: 'Jon', payeeIban: 'de89 3704' },
+		request: 'POST sepa/verify_payee',
+		body: { iban: 'DE893704', beneficiary_name: 'Jon' },
+		response: {
+			match_result: 'MATCH_RESULT_CLOSE_MATCH',
+			matched_name: 'John',
+			proof_token: { token: 'proof' },
+		},
+		output: { result: 'CLOSE_MATCH', matched_name: 'John', proof_token: 'proof' },
+	},
 	'transaction/getAll': {
 		request: 'GET transactions',
 		query: { ...page, bank_account_id: 'test-bankAccountId', sort_by: 'settled_at:desc' },
@@ -414,7 +526,7 @@ const OPERATIONS = {
 };
 
 /** Operations with several requests, which have their own test files. */
-const TESTED_ELSEWHERE = ['client/update', 'supplier/update'];
+const TESTED_ELSEWHERE = ['client/update', 'supplier/update', 'transfer/create'];
 
 test('every operation in the editor is covered by this file', () => {
 	const offered = listOperations().map(({ resource, operation }) => `${resource}/${operation}`);

@@ -1,7 +1,6 @@
-import { NodeOperationError } from 'n8n-workflow';
-
 import { qontoRequest } from '../../../shared';
 import { idempotencyKeyField } from '../../fields';
+import { amountField, readAmount } from '../../payments';
 import { Operation } from '../../types';
 
 export const create: Operation = {
@@ -26,15 +25,7 @@ export const create: Operation = {
 			default: '',
 			description: 'The account that receives the money',
 		},
-		{
-			displayName: 'Amount (EUR)',
-			name: 'amount',
-			type: 'string',
-			required: true,
-			default: '',
-			placeholder: 'e.g. 1250.50',
-			description: 'The amount in euros, with a dot and at most two decimals',
-		},
+		amountField,
 		{
 			displayName: 'Reference',
 			name: 'reference',
@@ -48,14 +39,6 @@ export const create: Operation = {
 	async execute(itemIndex, { idempotencyKeys }) {
 		const read = (name: string) => String(this.getNodeParameter(name, itemIndex)).trim();
 
-		const amount = read('amount');
-		if (!/^\d+(\.\d{1,2})?$/.test(amount) || Number(amount) <= 0) {
-			throw new NodeOperationError(this.getNode(), `"${amount}" is not a valid amount`, {
-				itemIndex,
-				description: 'Enter a positive number with a dot and at most two decimals, for example 1250.50.',
-			});
-		}
-
 		const { internal_transfer: internalTransfer } = await qontoRequest.call(this, {
 			method: 'POST',
 			endpoint: 'internal_transfers',
@@ -64,7 +47,7 @@ export const create: Operation = {
 					debit_iban: read('debitIban').replace(/\s/g, ''),
 					credit_iban: read('creditIban').replace(/\s/g, ''),
 					reference: read('reference'),
-					amount,
+					amount: readAmount.call(this, itemIndex),
 					currency: 'EUR',
 				},
 			},

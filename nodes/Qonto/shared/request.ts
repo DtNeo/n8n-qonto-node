@@ -8,10 +8,11 @@ import {
 	IPollFunctions,
 	JsonObject,
 	NodeApiError,
+	NodeOperationError,
 	sleep,
 } from 'n8n-workflow';
 
-import { getBaseUrl, getCredentialHeaders, getCredentialType } from './transport';
+import { encodePathSegment, getBaseUrl, getCredentialHeaders, getCredentialType } from './transport';
 
 export type QontoContext =
 	| IExecuteFunctions
@@ -30,12 +31,15 @@ export interface QontoRequest {
 	isReadOnly?: boolean;
 	/** Return the body as a file instead of parsing it as JSON. */
 	asFile?: boolean;
+	/** How long to wait, in minutes, if the user must confirm the request in the Qonto app. */
+	approvalMinutes?: number;
 	itemIndex?: number;
 }
 
 interface QontoError {
 	code?: string;
 	detail?: string;
+	message?: string;
 	source?: { pointer?: string; parameter?: string };
 }
 
@@ -44,28 +48,47 @@ const MAX_RETRIES = 3;
 const SCOPE_HINT =
 	'Enable the missing scope for your app in the Qonto Developer Portal, add it to the credential in n8n and connect the account again';
 
+const APPROVAL_HEADER = 'X-Qonto-Sca-Session-Token';
+
+const APPROVAL_HINT =
+	'Qonto wants you to confirm this action in the Qonto app on a paired phone. Let the node wait for your approval, or trust the beneficiary if this is a transfer.';
+
+/** How often to ask for the decision of the user. Qonto allows one request per second. */
+const APPROVAL_INTERVAL = 2000;
+
 const getStatus = (error: any): number =>
 	Number(error?.httpCode ?? error?.response?.status ?? error?.cause?.response?.status);
 
+const getResponse = (error: any): any =>
+	error?.context?.data ?? error?.response?.data ?? error?.cause?.response?.data;
+
+/** The documentation of Qonto does not show where the token is, so look at the likely places. */
+function getSessionToken(response: any): string | undefined {
+	const errors = Array.isArray(response?.errors) ? response.errors : [];
+	const places = [response, response?.meta, ...errors, ...errors.map(({ meta }: any) => meta)];
+	return places.find((place) => place?.sca_session_token)?.sca_session_token;
+}
+
 /** Turn the error response of Qonto into a message that says what to change. */
 function toNodeError(this: QontoContext, error: any, itemIndex?: number): NodeApiError {
-	const response = error?.context?.data ?? error?.response?.data ?? error?.cause?.response?.data;
+	const response = getResponse(error);
 	// Some endpoints, such as webhook subscriptions, return a single error without a list
-	const single = response?.code || response?.detail ? [response] : [];
+	const single = response?.code || response?.detail || response?.message ? [response] : [];
 	const errors: QontoError[] = Array.isArray(response?.errors) ? response.errors : single;
 	if (errors.length === 0) {
 		return new NodeApiError(this.getNode(), error as JsonObject, { itemIndex });
 	}
 
-	const details = errors.map(({ code, detail, source }) => {
+	const details = errors.map(({ code, detail, message, source }) => {
 		const field = source?.pointer ?? source?.parameter;
-		return `${detail ?? code}${field ? ` (${field})` : ''}`;
+		return `${detail ?? message ?? code}${field ? ` (${field})` : ''}`;
 	});
 	const codes = [...new Set(errors.map(({ code }) => code).filter(Boolean))].join(', ');
 	return new NodeApiError(this.getNode(), error as JsonObject, {
 		message: `Qonto: ${details.join('; ')}`,
 		description: [
 			/scope/i.test(details.join()) && SCOPE_HINT,
+			getStatus(error) === 428 && APPROVAL_HINT,
 			codes && `Error code: ${codes}`,
 			response.trace_id && `Trace ID for Qonto support: ${response.trace_id}`,
 		]
@@ -74,6 +97,39 @@ function toNodeError(this: QontoContext, error: any, itemIndex?: number): NodeAp
 		httpCode: String(getStatus(error) || ''),
 		itemIndex,
 	});
+}
+
+/**
+ * Wait until the user confirms an action in the Qonto app (Strong Customer Authentication).
+ * Returns only if the user allowed it. Otherwise the action never takes place.
+ */
+async function waitForApproval(
+	this: QontoContext,
+	sessionToken: string,
+	minutes: number,
+	itemIndex?: number,
+): Promise<void> {
+	const deadline = Date.now() + minutes * 60 * 1000;
+	for (;;) {
+		const { result } = await qontoRequest.call(this, {
+			endpoint: `sca_sessions/${encodePathSegment(sessionToken)}`,
+			itemIndex,
+		});
+		if (result === 'allow') return;
+		if (result !== 'waiting') {
+			throw new NodeOperationError(this.getNode(), 'The action was refused in the Qonto app', {
+				itemIndex,
+				description: 'Qonto did not carry it out.',
+			});
+		}
+		if (Date.now() + APPROVAL_INTERVAL > deadline) {
+			throw new NodeOperationError(this.getNode(), 'The action was not approved in time', {
+				itemIndex,
+				description: `Nobody confirmed it in the Qonto app within ${minutes} minutes. Qonto did not carry it out, and a later approval has no effect.`,
+			});
+		}
+		await sleep(APPROVAL_INTERVAL);
+	}
 }
 
 /** Send a request to the Qonto API and return the response body. */
@@ -86,6 +142,7 @@ export async function qontoRequest(this: QontoContext, request: QontoRequest): P
 		idempotencyKey,
 		isReadOnly = method === 'GET',
 		asFile,
+		approvalMinutes = 0,
 		itemIndex,
 	} = request;
 	const credentialType = getCredentialType.call(this);
@@ -111,6 +168,12 @@ export async function qontoRequest(this: QontoContext, request: QontoRequest): P
 		try {
 			return await this.helpers.httpRequestWithAuthentication.call(this, credentialType, options);
 		} catch (error) {
+			const sessionToken = getStatus(error) === 428 ? getSessionToken(getResponse(error)) : undefined;
+			if (sessionToken && approvalMinutes > 0 && !(APPROVAL_HEADER in options.headers!)) {
+				await waitForApproval.call(this, sessionToken, approvalMinutes, itemIndex);
+				options.headers![APPROVAL_HEADER] = sessionToken;
+				continue;
+			}
 			if (getStatus(error) !== 429 || !canRetry || attempt >= MAX_RETRIES) {
 				throw toNodeError.call(this, error, itemIndex);
 			}
