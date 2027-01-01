@@ -2,7 +2,7 @@ const fs = require('fs');
 const path = require('path');
 
 const root = path.resolve(__dirname, '..');
-const dist = path.join(root, 'dist');
+const dist = path.resolve(root, process.env.DIST_DIR ?? 'dist');
 
 if (process.argv[2] === 'clean') {
 	fs.rmSync(dist, { recursive: true, force: true });
