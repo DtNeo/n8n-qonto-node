@@ -7,7 +7,7 @@
 A community node for [n8n](https://n8n.io) that connects your workflows to the [Qonto](https://qonto.com) Business API. Use it to read account balances and transactions, attach receipts, handle invoices, make transfers and process requests.
 
 > [!IMPORTANT]
-> Version 3 of the node is being built on the `develop` branch and is not on npm yet. The npm package 0.2.0 contains version 2, in which 24 of the 46 operations do not work. See [Version 2](#version-2).
+> Version 3 of the node is being built on the `develop` branch and is not on npm yet. The npm package 0.2.0 contains version 2, in which 24 of the 46 operations do not work. See [Upgrade to version 3](docs/upgrade-to-version-3.md).
 
 This is a community project. It is not an official Qonto or n8n product.
 
@@ -16,6 +16,7 @@ This is a community project. It is not an official Qonto or n8n product.
 - [Installation](#installation)
 - [Credentials](#credentials)
 - [Quick start](#quick-start)
+- [Examples](#examples)
 - [Operations](#operations)
 - [Polling trigger](#polling-trigger)
 - [Webhook trigger](#webhook-trigger)
@@ -52,10 +53,10 @@ The node supports two ways to sign in. Choose one in the **Authentication** fiel
 
 | Method | Suitable for |
 | --- | --- |
-| Login and Secret-Key | Reading data, managing attachments and making internal transfers in your own Qonto account |
-| OAuth2 | Everything above, plus external transfers and approving or declining requests. Access is limited by scopes |
+| Login and Secret-Key | Reading data, managing attachments, suppliers and invoices, and making internal transfers in your own Qonto account |
+| OAuth2 | Everything above, plus transfers to others, beneficiaries, decisions on requests and the webhook trigger. Access is limited by scopes |
 
-In version 3, the operations marked with ¹ only accept OAuth2. In version 2, these are marked with ³.
+The operations marked with ¹ below only accept OAuth2.
 
 ### Login and Secret-Key
 
@@ -86,7 +87,7 @@ To test the connection, run **Organization > Get**.
 - **Several organizations:** Create one credential for each organization.
 - **One credential, one n8n instance:** Qonto accepts each refresh token only once. Connect separately in each n8n instance instead of copying a connected credential.
 
-Scopes for version 3 and the trigger:
+Scopes for each task:
 
 | Task | Scope |
 | --- | --- |
@@ -101,8 +102,8 @@ Scopes for version 3 and the trigger:
 | Create transfer requests | `request_transfers.write` |
 | Approve or decline requests | `request_review.write` |
 | Receive webhooks, together with the scope of each event | `webhook` |
-| Read insurance contracts | `insurance_contract.read` |
-| Create teams | `team.write` |
+| Read insurance contracts (version 2) | `insurance_contract.read` |
+| Create teams (version 2) | `team.write` |
 | Read clients | `client.read` |
 | Create and change clients | `client.write` |
 | Read products | `product.read` |
@@ -124,6 +125,17 @@ List the latest transactions of an account with version 3:
 Each transaction becomes a separate n8n item. Add **Attachments** under **Include** to get the receipts with their download links in the same step. The links expire after 30 minutes.
 
 To attach a receipt, pass the `id` of a transaction to **Attachment > Upload to Transaction**. Qonto accepts PDF, JPEG and PNG files and processes them in the background, so a new attachment may take a moment to appear.
+
+## Examples
+
+Each file is a complete workflow. Open it, copy its content and paste it into the n8n editor, then select your credential.
+
+| Workflow | What it does | Credential |
+| --- | --- | --- |
+| [new-transactions.json](examples/new-transactions.json) | Continues with each new incoming payment | API key or OAuth2 |
+| [attach-receipt.json](examples/attach-receipt.json) | Attaches a file from a form to a transaction | API key or OAuth2 |
+| [overdue-client-invoices.json](examples/overdue-client-invoices.json) | Lists overdue client invoices every morning | API key or OAuth2 |
+| [transfer-request.json](examples/transfer-request.json) | Prepares a transfer that somebody approves in the Qonto app | OAuth2 |
 
 ## Operations
 
@@ -173,55 +185,7 @@ The automated tests compare each request with the Qonto documentation. They use 
 
 ### Version 2
 
-Version 2 only receives fixes.
-
-#### Working
-
-The automated tests check that these 22 operations call the expected endpoint. The tests use a mocked API, not a real Qonto account.
-
-| Resource | Operations |
-| --- | --- |
-| Attachments in a Transaction | Upload Attachment to a Transaction, List Attachments in a Transaction, Remove All Attachments From a Transaction |
-| Beneficiary | List Beneficiaries, Show Beneficiary |
-| Client | Create a Client ¹ |
-| External Transfer | Create an External Transfer ² ³, Create External Transfers with Creditor Data ² ³, List External Transfers, Show an External Transfer |
-| Insurance Contract | Get Insurance Contract ³ |
-| Internal Transaction | Create Internal Transfer |
-| Label | Show Label |
-| Membership | List Memberships |
-| Organization | Get Organization and Its Bank_accounts |
-| Request | List Requests, Approve a Request ² ³, Decline a Request ³ |
-| Statement | Show Statement |
-| Team | Create a New Team ¹ ³ |
-| Transaction | List Transactions, Retrieve a Transaction |
-
-¹ Sends a request, but its format differs from the current Qonto documentation. Qonto may reject it.
-
-² May require Strong Customer Authentication, which the node does not support. See [Known limitations](#known-limitations).
-
-³ Requires OAuth2. Qonto does not accept an API key for this action.
-
-#### Not working
-
-These 24 operations can be selected in the editor, but never send a request to Qonto.
-
-| Resource | Operations |
-| --- | --- |
-| Attachment | Upload Attachment, Show Attachment |
-| Attachments in a Transaction | Remove an Attachment From a Transaction |
-| Beneficiary | Untrust a List of Beneficiaries |
-| Card | List Cards, Create a New Virtual (Virtual, Flash, Advertising) Card, Retrieve Card Data View URL |
-| Client | Get a List of Clients, Get Clients Details |
-| Client Invoice | List Client Invoices, Create a Client Invoice, Show Client Invoice |
-| Credit Note | Get a List of Credit Notes for an Organization, Get Details of Credit Note for an Organization |
-| Insurance Contract | Create a New Insurance Contract, Upload a PDF Document for a Specific Insurance Contract, Delete Uploaded Document |
-| Label | List Labels |
-| Membership | Get Details of a Single Membership, Create and Invite a New Membership |
-| Statement | List Statements |
-| Supplier Invoice | Get a List of Supplier Invoices for an Organization, Create Supplier Invoices with Attachments |
-| Team | List Teams in an Organization |
-
-These operations will not be repaired in version 2. Use version 3, or call the endpoint with the n8n **HTTP Request** node. The [Qonto API reference](https://docs.qonto.com/api-reference/introduction) describes all endpoints.
+Nodes in existing workflows keep version 2, which only receives fixes. 24 of its 46 operations never worked. See [Upgrade to version 3](docs/upgrade-to-version-3.md) for the differences and for the list of operations.
 
 ## Polling trigger
 
@@ -310,11 +274,9 @@ Every transfer operation has an **Idempotency Key** field. If Qonto receives the
 
 ## Known limitations
 
-- **Strong Customer Authentication (SCA, version 2):** Qonto asks the user to confirm sensitive actions, such as approving a request or paying a beneficiary that is not trusted. Version 2 cannot complete this step, so Qonto rejects these actions. Transfers to [trusted beneficiaries](https://docs.qonto.com/guides/psd2/make-a-transfer) do not need it.
+- **Tests:** The automated tests use a mocked API that follows the Qonto documentation. Version 3, both triggers and OAuth2 have not been used with a real Qonto account yet.
+- **Not available:** Cards, teams, insurance contracts, bulk, recurring and international transfers, payment links and direct debits. Use the n8n **HTTP Request** node with the Qonto credential for these.
 - **Sandbox:** The Qonto sandbox requires a staging token from the Developer Portal, which you enter in the credential. The node sends it with every request. Connecting an OAuth2 credential to the sandbox probably still fails, because n8n cannot add this token when it requests the access token. This was not tested.
-- **Older endpoints (version 2):** The Beneficiary and External Transfer resources use `/v2/beneficiaries` and `/v2/external_transfers`. Qonto now only documents their replacements under `/v2/sepa`, so the sign-in methods and scopes listed here for these resources are those of the replacements. New SEPA transfers there also require a payee verification, which only version 3 performs.
-- **List Requests (version 2):** This operation has no **Return All** option. It returns the first page as a single item.
-- **Labels and Attachments filters (version 2):** In **List Transactions**, these two options do not use the parameter that Qonto currently documents, so the details may be missing from the output.
 
 ## Development
 
@@ -343,6 +305,8 @@ npm test
 | `nodes/Qonto/QontoTrigger.node.ts`, `nodes/Qonto/webhook/` | Webhook trigger, its subscription, events and signature check |
 | `nodes/Qonto/shared/` | API requests, pagination, date handling and idempotency keys |
 | `credentials/` | API key and OAuth2 credentials |
+| `examples/` | Example workflows, which the tests check |
+| `docs/` | Guide for the upgrade from version 2 |
 | `test/` | Automated tests for each version, the trigger and the credentials |
 
 ### Contributing

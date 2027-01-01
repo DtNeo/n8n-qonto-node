@@ -1,12 +1,12 @@
 {
   "name": "n8n-nodes-qonto",
   "version": "0.2.0",
-  "description": "Qonto is a neo-bank. This node give access to all functions of this bank",
+  "description": "n8n nodes for the Qonto Business API: transactions, receipts, invoices, transfers and triggers",
   "keywords": [
     "n8n-community-node-package"
   ],
   "license": "MIT",
-  "homepage": "",
+  "homepage": "https://github.com/DtNeo/n8n-qonto-node#readme",
   "author": {
     "name": "Dtneo - Aurélien DENOT",
     "email": "aurelien.denot@gmail.com"
