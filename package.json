@@ -1,6 +1,6 @@
 {
   "name": "n8n-nodes-qonto",
-  "version": "3.0.1",
+  "version": "3.1.0",
   "description": "n8n nodes for the Qonto Business API: transactions, receipts, invoices, transfers and triggers",
   "keywords": [
     "n8n-community-node-package"
