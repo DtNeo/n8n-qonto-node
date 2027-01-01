@@ -2,6 +2,7 @@ import { Resource } from '../types';
 import { attachment } from './attachment';
 import { bankAccount } from './bankAccount';
 import { beneficiary } from './beneficiary';
+import { card } from './card';
 import { cashFlowCategory } from './cashFlowCategory';
 import { cashFlowScenario } from './cashFlowScenario';
 import { cashFlowTarget } from './cashFlowTarget';
@@ -30,6 +31,7 @@ export const resources: Resource[] = [
 	attachment,
 	bankAccount,
 	beneficiary,
+	card,
 	cashFlowCategory,
 	cashFlowScenario,
 	cashFlowTarget,

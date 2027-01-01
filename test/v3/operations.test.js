@@ -728,10 +728,87 @@ const OPERATIONS = {
 		response: '',
 		output: { deleted: true, id: 'test-reminderId' },
 	},
+	'card/getAll': {
+		parameters: { filters: { statuses: ['live'], holderIds: ['m'], search: 'ada' } },
+		request: 'GET cards',
+		query: { ...page, query: 'ada', statuses: ['live'], holder_ids: ['m'], sort_by: 'status:asc' },
+		response: list('cards'),
+	},
+	'card/get': {
+		parameters: { cardId: '1' },
+		request: 'GET cards',
+		query: { ids: ['1'] },
+		response: { cards: [{ id: '1' }] },
+	},
+	'card/updateLimits': {
+		parameters: { updateFields: { monthlyLimit: 500, dailyLimit: 100, transactionLimit: 0 } },
+		request: 'PATCH cards/test-cardId/limits',
+		body: {
+			card: {
+				payment_monthly_limit: 500,
+				payment_daily_limit_option: true,
+				payment_daily_limit: 100,
+				payment_transaction_limit_option: false,
+			},
+		},
+		response: { card: { id: '1' } },
+	},
+	'card/updateRestrictions': {
+		parameters: { updateFields: { categories: [] } },
+		request: 'PATCH cards/test-cardId/restrictions',
+		body: { card: { categories: [] } },
+		response: { card: { id: '1' } },
+	},
+	'card/updateNickname': {
+		request: 'PATCH cards/test-cardId/nickname',
+		body: { card: { nickname: 'test-nickname' } },
+		response: { card: { id: '1' } },
+	},
+	'card/lock': { request: 'PUT cards/test-cardId/lock', response: { card: { id: '1' } } },
+	'card/unlock': { request: 'PUT cards/test-cardId/unlock', response: { card: { id: '1' } } },
+	'card/lost': { request: 'PUT cards/test-cardId/lost', response: { card: { id: '1' } } },
+	'card/stolen': { request: 'PUT cards/test-cardId/stolen', response: { card: { id: '1' } } },
+	'card/discard': { request: 'PUT cards/test-cardId/discard', response: { card: { id: '1' } } },
+	'card/getDetailsUrl': {
+		request: 'GET cards/test-cardId/data_view',
+		response: { iframe_url: 'https://cards.test/1' },
+		output: { iframe_url: 'https://cards.test/1' },
+	},
+	'card/getAppearances': {
+		request: 'GET cards/appearances',
+		response: { card_type_appearances: [{ id: '1' }] },
+	},
+	'request/createVirtualCard': {
+		parameters: { amount: '200' },
+		request: 'POST requests/virtual_cards',
+		body: {
+			request_virtual_card: {
+				card_level: 'virtual',
+				payment_monthly_limit: '200',
+				note: 'test-note',
+			},
+		},
+		response: { request_virtual_card: { id: '1' } },
+	},
+	'request/createFlashCard': {
+		parameters: { amount: '200', expiresAt: '2027-02-01T12:00:00Z' },
+		request: 'POST requests/flash_cards',
+		body: {
+			request_flash_card: {
+				payment_lifespan_limit: '200',
+				pre_expires_at: '2027-02-01T12:00:00.000Z',
+				note: 'test-note',
+			},
+		},
+		response: { request_flash_card: { id: '1' } },
+	},
 };
 
 /** Operations with several requests, which have their own test files. */
 const TESTED_ELSEWHERE = [
+	'card/create',
+	'card/createMany',
+	'card/updateOptions',
 	'client/update',
 	'paymentLink/createForInvoice',
 	'reminder/create',
