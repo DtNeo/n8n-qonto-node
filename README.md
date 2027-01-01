@@ -78,6 +78,8 @@ Add `offline_access` to the scopes so that n8n can renew the access token. The o
 | Read the organization, accounts, transactions, statements, labels, members, beneficiaries, transfers and requests | `organization.read` |
 | List the attachments of a transaction | `attachment.read` or `organization.read` |
 | Add or remove attachments | `attachment.write` |
+| Read suppliers and supplier invoices | `supplier_invoice.read` |
+| Create and change suppliers and supplier invoices | `supplier_invoice.write` |
 | Transfer money between your own accounts | `internal_transfer.write` |
 | Transfer money to a beneficiary | `payment.write` |
 | Approve or decline requests | `request_review.write` |
@@ -116,9 +118,11 @@ The names below match the n8n editor. New nodes use version 3. Nodes in existing
 | Organization | Get |
 | Request | Get Many |
 | Statement | Get Many, Get |
+| Supplier | Get Many, Get, Create, Update |
+| Supplier Invoice | Get Many, Get, Upload, Mark as Paid, Unmark as Paid, Reject |
 | Transaction | Get Many, Get, Get Linked |
 
-- **Files:** **Attachment > Get** and **Statement > Get** can add the file to the output with **Download File**.
+- **Files:** The **Get** operations of attachments, statements and supplier invoices can add the file to the output with **Download File**.
 - **Dates:** A date without a time zone is read in the time zone of the workflow.
 - **Errors:** Messages from Qonto are shown with the field they refer to and a trace ID for Qonto support.
 - **Rate limits:** If Qonto reports too many requests, the node waits and tries again up to three times. It never repeats a change that has no idempotency key.
@@ -184,7 +188,9 @@ The **Qonto Polling Trigger** checks Qonto at the interval you set under **Poll 
 | Event | Starts the workflow |
 | --- | --- |
 | New Attachment on a Transaction | For each receipt or other file added to a transaction. The output contains the download link and the transaction |
+| New or Updated Supplier Invoice | For each supplier invoice that arrives or changes, for example its data or status |
 | New or Updated Transaction | For each transaction that is created or changed, for example its note or status |
+| New Supplier Invoice | Once for each supplier invoice. Qonto may still be reading its data at this moment |
 | New Transaction | Once for each transaction that appears with one of the selected statuses |
 
 - **Start:** The trigger reports what happens after you activate the workflow. If you change the event or its filters, it starts again from that moment.
@@ -259,8 +265,8 @@ Please report bugs in the [issue tracker](https://github.com/DtNeo/n8n-qonto-nod
 
 ### Unreleased
 
-- Version 3 of the node, with transactions, attachments, bank accounts, statements, labels, members, requests, the organization and internal transfers. Existing workflows stay on version 2.
-- Qonto Polling Trigger, which starts a workflow for new or changed transactions and new attachments.
+- Version 3 of the node, with transactions, attachments, bank accounts, statements, labels, members, requests, suppliers, supplier invoices, the organization and internal transfers. Existing workflows stay on version 2.
+- Qonto Polling Trigger, which starts a workflow for new or changed transactions and supplier invoices, and for new attachments.
 - Long lists are read page by page without repeated entries or endless requests.
 - All transfer operations use the idempotency key you enter. Before, two of them replaced it with a random key.
 - Items that share an idempotency key cause an error, and no transfer is made for them.

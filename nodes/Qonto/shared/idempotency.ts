@@ -3,8 +3,8 @@ import { randomUUID } from 'crypto';
 import { IExecuteFunctions, NodeOperationError } from 'n8n-workflow';
 
 /**
- * Idempotency keys of the transfers in one execution. Qonto answers a repeated key with the
- * first response without making another transfer, so two items must never share a key.
+ * Idempotency keys of the requests in one execution. Qonto answers a repeated key with the
+ * first response without processing the request again, so two items must never share a key.
  */
 export class IdempotencyKeys {
 	private usage?: Map<string, number>;
@@ -27,7 +27,7 @@ export class IdempotencyKeys {
 				{
 					itemIndex,
 					description:
-						'Qonto would only make the first of these transfers. Use a unique key for each item. No transfer was made for this item.',
+						'Qonto would only process the first of these requests. Use a unique key for each item. Nothing was sent for this item.',
 				},
 			);
 		}

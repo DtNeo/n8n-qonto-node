@@ -106,3 +106,12 @@ export function withoutEmpty(values: IDataObject): IDataObject {
 		),
 	);
 }
+
+export const idempotencyKeyField = (subject: string): INodeProperties => ({
+	displayName: 'Idempotency Key',
+	name: 'idempotencyKey',
+	type: 'string',
+	default: '',
+	placeholder: 'e.g. {{ $json.invoiceId }}',
+	description: `A unique value for this ${subject}, such as an invoice ID. Qonto processes it only once if it receives the same key again within 30 minutes. A random key is used if this is empty.`,
+});
