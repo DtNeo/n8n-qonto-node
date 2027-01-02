@@ -2,13 +2,12 @@ name: Release
 
 # Releases the version in package.json when it reaches main and has no tag yet.
 # Pull requests against main only run the first job, which shows what would be released.
-# The default branch is still called master until it is renamed, so both names work.
 # See docs/releasing.md.
 on:
   pull_request:
-    branches: [main, master]
+    branches: [main]
   push:
-    branches: [main, master]
+    branches: [main]
 
 permissions:
   contents: read
