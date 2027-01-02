@@ -2,9 +2,6 @@
 
 The [Release workflow](../.github/workflows/release.yml) releases the version in `package.json` as soon as it reaches `main`. If that version already has a tag, nothing happens.
 
-> [!NOTE]
-> The default branch is called `master` until an admin renames it to `main`. Until then, read `master` wherever this guide says `main`. The workflows accept both names, and only the default branch releases.
-
 ## Steps
 
 1. Create a branch from `develop` and set the version, for example with `npm version 3.0.0 --no-git-tag-version`.

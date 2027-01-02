@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+## 3.1.1 - 2027-01-02
+
+The first version 3 on npm. The nodes work as in 3.1.0. You can now install and update the package in n8n under **Settings > Community Nodes**. If you installed it with commands before, see [Installation with commands](https://github.com/DtNeo/n8n-qonto-node/blob/v3.1.1/README.md#installation-with-commands).
+
+If you update from 0.2.0, read [Upgrade to version 3](https://github.com/DtNeo/n8n-qonto-node/blob/v3.1.1/docs/upgrade-to-version-3.md) first. Existing workflows stay on version 2 of the node.
+
 ## 3.1.0 - 2027-01-01
 
 Existing workflows keep their behavior. New nodes use version 3.1 of the node. To update, run the command under [Installation](https://github.com/DtNeo/n8n-qonto-node/blob/v3.1.0/README.md#installation) and restart n8n.
